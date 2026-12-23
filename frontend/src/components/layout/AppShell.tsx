@@ -1,5 +1,5 @@
 import React from 'react';
-import { AlertCircle, AlertTriangle, CheckCircle2, Info, X } from 'lucide-react';
+import { AlertCircle, AlertTriangle, CheckCircle2, Heart, Info, X } from 'lucide-react';
 import { Sidebar } from './Sidebar';
 import { TopBar } from './TopBar';
 import { useApp } from '../../context/AppContext';
@@ -17,7 +17,22 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
         />
         <TopBar />
         <main className="relative z-10 flex-1 overflow-y-auto overflow-x-hidden">
-          <div className="mx-auto w-full max-w-[1480px] px-4 py-6 lg:px-7">{children}</div>
+          <div className="flex min-h-full flex-col">
+            <div className="mx-auto w-full max-w-[1480px] flex-1 px-4 py-6 lg:px-7">{children}</div>
+            <footer className="no-print mt-auto border-t border-border-subtle bg-surface px-4 py-3.5 text-xs text-ink-muted lg:px-7">
+              <div className="mx-auto flex w-full max-w-[1480px] flex-wrap items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5">
+                  <span>Made with</span>
+                  <Heart className="h-3.5 w-3.5 fill-brand-crimson text-brand-crimson" aria-label="love" />
+                  <span>by</span>
+                  <strong className="font-semibold text-ink">Deepinder Singh</strong>
+                </span>
+                <span className="font-mono text-[11px] tracking-wide text-ink-secondary">
+                  Powered by <strong className="font-semibold text-brand-gold">Zanqir Technologies</strong>
+                </span>
+              </div>
+            </footer>
+          </div>
         </main>
       </div>
 
