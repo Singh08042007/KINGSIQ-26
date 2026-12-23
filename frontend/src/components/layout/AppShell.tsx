@@ -25,7 +25,14 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
                   <span>Made with</span>
                   <Heart className="h-3.5 w-3.5 fill-brand-crimson text-brand-crimson" aria-label="love" />
                   <span>by</span>
-                  <strong className="font-semibold text-ink">Deepinder Singh</strong>
+                  <a
+                    href="https://deepindersingh.me"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="font-semibold text-ink underline-offset-2 transition-control hover:text-brand-crimson hover:underline"
+                  >
+                    Deepinder Singh
+                  </a>
                 </span>
                 <span className="font-mono text-[11px] tracking-wide text-ink-secondary">
                   Powered by <strong className="font-semibold text-brand-gold">Zanqir Technologies</strong>
