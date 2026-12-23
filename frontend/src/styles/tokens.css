@@ -1,0 +1,510 @@
+:root,
+[data-theme='dark'] {
+  color-scheme: dark;
+
+  /* PBKS Carbon Noir — Stitch Broadcast Obsidian System */
+  --bg-canvas: #08090c;
+  --bg-sidebar: #060709;
+  --bg-topbar: rgba(11, 13, 18, 0.86);
+  --bg-surface: #101319;
+  --bg-elevated: #151921;
+  --bg-subtle: #1c212b;
+
+  /* Legacy aliases for existing workbench components */
+  --bg-base: var(--bg-canvas);
+  --bg-hover: var(--bg-subtle);
+  --bg-inset: #060709;
+
+  /* Crisp specular carbon borders */
+  --border-subtle: #232936;
+  --border-strong: #323a4b;
+
+  /* High-contrast monochrome ink */
+  --text-primary: #f1f5f9;
+  --text-secondary: #98a2b3;
+  --text-muted: #6c7689;
+
+  /* Brand PBKS Crimson, Championship Gold & Silver */
+  --brand-crimson: #d91e2a;
+  --brand-crimson-hover: #f02e3b;
+  --brand-crimson-text: #ff6b72;
+  --brand-crimson-soft: rgba(217, 30, 42, 0.16);
+  --brand-crimson-border: rgba(217, 30, 42, 0.44);
+  --brand-gold: #e9c349;
+  --brand-gold-soft: rgba(233, 195, 73, 0.14);
+  --brand-gold-border: rgba(233, 195, 73, 0.36);
+  --brand-silver: #cbd5e1;
+  --brand-silver-soft: rgba(203, 213, 225, 0.1);
+
+  /* Semantic Status */
+  --status-win: #10b981;
+  --status-win-soft: rgba(16, 185, 129, 0.14);
+  --status-warn: #f59e0b;
+  --status-warn-soft: rgba(245, 158, 11, 0.14);
+  --status-danger: #f87171;
+  --status-danger-soft: rgba(239, 68, 68, 0.16);
+  --status-info: #38bdf8;
+  --status-info-soft: rgba(56, 189, 248, 0.14);
+
+  /* Legacy accent aliases */
+  --accent-primary: var(--brand-crimson);
+  --accent-primary-hover: var(--brand-crimson-hover);
+  --accent-primary-soft: var(--brand-crimson-soft);
+  --accent-positive: var(--status-win);
+  --accent-positive-soft: var(--status-win-soft);
+  --accent-warning: var(--status-warn);
+  --accent-warning-soft: var(--status-warn-soft);
+  --accent-danger: var(--status-danger);
+  --accent-danger-soft: var(--status-danger-soft);
+
+  /* Chart tokens */
+  --chart-grid: #1a202b;
+  --chart-axis: #2d3545;
+  --chart-tick: #8e98a8;
+  --chart-tooltip-bg: #0f1218;
+  --chart-tooltip-border: #323a4b;
+  --chart-opponent: #64748b;
+  --chart-1: #d91e2a;
+  --chart-2: #38bdf8;
+  --chart-3: #10b981;
+  --chart-4: #e9c349;
+  --chart-5: #cbd5e1;
+  --chart-6: #f97316;
+  --chart-7: #14b8a6;
+  --chart-8: #8e98a8;
+
+  /* Shadows & Elevation (layered tonal surfaces + crisp specular edge) */
+  --shadow-surface: inset 0 1px 0 rgba(255, 255, 255, 0.04), 0 6px 20px rgba(0, 0, 0, 0.48);
+  --shadow-elevated: 0 20px 48px rgba(0, 0, 0, 0.78), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  --backdrop-overlay: rgba(4, 5, 8, 0.8);
+  --scrollbar-thumb: #262c3a;
+  --scrollbar-thumb-hover: #3a4356;
+
+  /* Hero, Ambient Wash & Active Nav Treatments */
+  --ambient-wash: radial-gradient(ellipse 65% 240px at 50% -60px, rgba(217, 30, 42, 0.11), transparent 70%);
+  --hero-bg: linear-gradient(125deg, #1b0b0e 0%, #101319 48%, #15120c 100%);
+  --hero-topline: linear-gradient(90deg, #d91e2a 0%, #e9c349 48%, transparent 100%);
+  --hero-glow: radial-gradient(circle at 86% 24%, rgba(217, 30, 42, 0.16), transparent 56%);
+  --broadcast-bg: linear-gradient(135deg, #180c10 0%, #101319 52%, #131822 100%);
+  --nav-active-bg: linear-gradient(90deg, rgba(217, 30, 42, 0.2) 0%, rgba(217, 30, 42, 0.06) 100%);
+  --nav-active-glow: 0 0 14px rgba(217, 30, 42, 0.6);
+  --eq-tick: rgba(255, 255, 255, 0.9);
+
+  /* Stadium Pitch Accent */
+  --pitch-bg: #07140d;
+  --pitch-stripe: #0b1c13;
+  --pitch-strip: #211c14;
+  --pitch-line: rgba(255, 255, 255, 0.14);
+
+  /* Layout metrics */
+  --sidebar-width: 244px;
+  --sidebar-collapsed-width: 70px;
+  --topbar-height: 60px;
+
+  /* Typography */
+  --font-display: 'Barlow Condensed', 'Inter', system-ui, sans-serif;
+  --font-sans: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+[data-theme='light'] {
+  color-scheme: light;
+
+  /* PBKS Studio Light — Crisp Porcelain, Deep Crimson & Championship Gold */
+  --bg-canvas: #f6f7f9;
+  --bg-sidebar: #ffffff;
+  --bg-topbar: rgba(255, 255, 255, 0.88);
+  --bg-surface: #ffffff;
+  --bg-elevated: #f1f3f7;
+  --bg-subtle: #e9ecf2;
+
+  /* Legacy aliases */
+  --bg-base: var(--bg-canvas);
+  --bg-hover: var(--bg-subtle);
+  --bg-inset: #eef1f6;
+
+  /* Hairline slate borders */
+  --border-subtle: #e2e6ee;
+  --border-strong: #c8d0de;
+
+  /* High-contrast text */
+  --text-primary: #0f1218;
+  --text-secondary: #475266;
+  --text-muted: #64748b;
+
+  /* Brand PBKS Crimson, Championship Gold & Steel */
+  --brand-crimson: #b10019;
+  --brand-crimson-hover: #8f0014;
+  --brand-crimson-text: #b10019;
+  --brand-crimson-soft: rgba(177, 0, 25, 0.08);
+  --brand-crimson-border: rgba(177, 0, 25, 0.24);
+  --brand-gold: #8c6a00;
+  --brand-gold-soft: rgba(140, 106, 0, 0.1);
+  --brand-gold-border: rgba(140, 106, 0, 0.28);
+  --brand-silver: #475569;
+  --brand-silver-soft: rgba(71, 85, 105, 0.09);
+
+  /* Semantic Status */
+  --status-win: #059669;
+  --status-win-soft: rgba(5, 150, 105, 0.1);
+  --status-warn: #d97706;
+  --status-warn-soft: rgba(217, 119, 6, 0.1);
+  --status-danger: #dc2626;
+  --status-danger-soft: rgba(220, 38, 38, 0.1);
+  --status-info: #0284c7;
+  --status-info-soft: rgba(2, 132, 199, 0.1);
+
+  /* Legacy aliases */
+  --accent-primary: var(--brand-crimson);
+  --accent-primary-hover: var(--brand-crimson-hover);
+  --accent-primary-soft: var(--brand-crimson-soft);
+  --accent-positive: var(--status-win);
+  --accent-positive-soft: var(--status-win-soft);
+  --accent-warning: var(--status-warn);
+  --accent-warning-soft: var(--status-warn-soft);
+  --accent-danger: var(--status-danger);
+  --accent-danger-soft: var(--status-danger-soft);
+
+  /* Chart tokens */
+  --chart-grid: #e4e9f1;
+  --chart-axis: #c8d0de;
+  --chart-tick: #475569;
+  --chart-tooltip-bg: #ffffff;
+  --chart-tooltip-border: #c8d0de;
+  --chart-opponent: #64748b;
+  --chart-1: #b10019;
+  --chart-2: #0284c7;
+  --chart-3: #059669;
+  --chart-4: #a17700;
+  --chart-5: #475569;
+  --chart-6: #ea580c;
+  --chart-7: #0d9488;
+  --chart-8: #64748b;
+
+  /* Shadows & Elevation */
+  --shadow-surface: 0 1px 2px rgba(15, 18, 24, 0.04), 0 6px 18px rgba(15, 18, 24, 0.03);
+  --shadow-elevated: 0 16px 38px rgba(15, 18, 24, 0.12);
+  --backdrop-overlay: rgba(15, 18, 24, 0.45);
+  --scrollbar-thumb: #cbd5e1;
+  --scrollbar-thumb-hover: #94a3b8;
+
+  /* Hero, Ambient Wash & Active Nav Treatments */
+  --ambient-wash: radial-gradient(ellipse 65% 220px at 50% -60px, rgba(177, 0, 25, 0.055), transparent 70%);
+  --hero-bg: linear-gradient(125deg, #ffffff 0%, #fff9fa 60%, #fffaf0 100%);
+  --hero-topline: linear-gradient(90deg, #b10019 0%, #c89828 48%, transparent 100%);
+  --hero-glow: radial-gradient(circle at 88% 24%, rgba(177, 0, 25, 0.06), transparent 56%);
+  --broadcast-bg: linear-gradient(135deg, #fff8f9 0%, #ffffff 55%, #f5f8fc 100%);
+  --nav-active-bg: rgba(177, 0, 25, 0.08);
+  --nav-active-glow: none;
+  --eq-tick: rgba(15, 18, 24, 0.85);
+
+  /* Stadium Pitch Accent */
+  --pitch-bg: #eaf4ef;
+  --pitch-stripe: #e1efe8;
+  --pitch-strip: #ede2cf;
+  --pitch-line: rgba(15, 18, 24, 0.14);
+}
+
+* {
+  box-sizing: border-box;
+  border-color: var(--border-subtle);
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.font-display {
+  font-family: var(--font-display);
+  letter-spacing: 0.01em;
+}
+
+/* Tabular figures everywhere numeric data renders */
+.tabular-nums,
+table td,
+table th,
+.recharts-cartesian-axis-tick-value,
+.recharts-legend-item-text,
+code,
+.font-mono {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Accessible focus outlines */
+:focus-visible {
+  outline: 2px solid var(--brand-crimson);
+  outline-offset: 2px;
+}
+
+/* Theme-aware scrollbars */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--bg-canvas);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--scrollbar-thumb);
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--scrollbar-thumb-hover);
+}
+
+/* Recharts theme-synced defaults */
+.recharts-wrapper {
+  font-family: var(--font-sans);
+}
+
+.recharts-cartesian-grid line {
+  stroke: var(--chart-grid);
+  stroke-dasharray: 3 3;
+}
+
+.recharts-cartesian-axis-line,
+.recharts-cartesian-axis-tick-line {
+  stroke: var(--chart-axis);
+}
+
+.recharts-cartesian-axis-tick-value {
+  fill: var(--chart-tick);
+  font-size: 11px;
+  font-family: var(--font-mono);
+}
+
+.recharts-surface:focus {
+  outline: none;
+}
+
+/* Controlled motion — transform, opacity, background-color, border-color only */
+.transition-control {
+  transition:
+    background-color 140ms cubic-bezier(0.2, 0, 0, 1),
+    border-color 140ms cubic-bezier(0.2, 0, 0, 1),
+    color 140ms cubic-bezier(0.2, 0, 0, 1),
+    opacity 140ms cubic-bezier(0.2, 0, 0, 1),
+    transform 140ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+@keyframes skeleton-shimmer {
+  0% {
+    opacity: 0.45;
+  }
+  50% {
+    opacity: 0.85;
+  }
+  100% {
+    opacity: 0.45;
+  }
+}
+
+@keyframes modal-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateX(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes live-pulse {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.45;
+    transform: scale(1.22);
+  }
+}
+
+.animate-modal-in {
+  animation: modal-in 190ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.animate-toast-in {
+  animation: toast-in 200ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.animate-live-dot {
+  animation: live-pulse 1.8s ease-in-out infinite;
+}
+
+.skeleton-pulse {
+  background-color: var(--bg-subtle);
+  animation: skeleton-shimmer 1.6s ease-in-out infinite;
+}
+
+/* Broadcast Surfaces */
+.pbks-ambient-wash {
+  background: var(--ambient-wash);
+}
+
+.surface-card {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-surface);
+}
+
+.surface-elevated {
+  background-color: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+}
+
+.pbks-sidebar {
+  background-color: var(--bg-sidebar);
+}
+
+.pbks-topbar {
+  background-color: var(--bg-topbar);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+.pbks-hero-card {
+  position: relative;
+  overflow: hidden;
+  background: var(--hero-bg);
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-surface);
+}
+
+.pbks-hero-card::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 2px;
+  background: var(--hero-topline);
+  pointer-events: none;
+  z-index: 1;
+}
+
+.pbks-hero-card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--hero-glow);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.pbks-broadcast-banner {
+  position: relative;
+  overflow: hidden;
+  background: var(--broadcast-bg);
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-surface);
+}
+
+.pbks-broadcast-banner::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 2px;
+  background: var(--hero-topline);
+  pointer-events: none;
+  z-index: 1;
+}
+
+.pbks-nav-active {
+  background: var(--nav-active-bg);
+  border-color: var(--brand-crimson-border);
+  color: var(--text-primary);
+}
+
+.pbks-nav-bar {
+  box-shadow: var(--nav-active-glow);
+}
+
+.pbks-kpi-card {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-surface);
+  transition:
+    background-color 140ms cubic-bezier(0.2, 0, 0, 1),
+    border-color 140ms cubic-bezier(0.2, 0, 0, 1),
+    transform 140ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+.pbks-kpi-card:hover {
+  border-color: var(--border-strong);
+  transform: translateY(-1px);
+}
+
+.pbks-keypad-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 46px;
+  border-radius: 8px;
+  font-family: var(--font-mono);
+  font-size: 15px;
+  font-weight: 700;
+  transition:
+    background-color 120ms cubic-bezier(0.2, 0, 0, 1),
+    border-color 120ms cubic-bezier(0.2, 0, 0, 1),
+    transform 120ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+.pbks-keypad-btn:active {
+  transform: scale(0.96);
+}
+
+.pbks-keypad-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Print layout for Reports */
+@media print {
+  @page {
+    size: A4;
+    margin: 14mm;
+  }
+
+  html,
+  body,
+  #root {
+    background: #ffffff !important;
+    color: #0f172a !important;
+    height: auto !important;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .print-surface {
+    background: #ffffff !important;
+    color: #0f172a !important;
+    border-color: #cbd5e1 !important;
+    box-shadow: none !important;
+  }
+}

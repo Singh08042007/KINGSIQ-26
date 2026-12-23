@@ -1,0 +1,39 @@
+# Environment & Secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Dependencies
+node_modules/
+**/node_modules/
+
+# Python Virtual Environments & Cache
+.venv/
+**/.venv/
+__pycache__/
+**/__pycache__/
+*.pyc
+.pytest_cache/
+
+# Uploads, Caches & Temporary Files
+uploads/
+temp/
+**/uploads/
+**/temp/
+*.parquet
+
+# Build Outputs
+dist/
+**/dist/
+build/
+**/build/
+
+# Logs & OS / Editor Files
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
