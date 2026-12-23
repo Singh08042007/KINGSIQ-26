@@ -728,7 +728,6 @@ test('Cricket REST API CRUD, safe stat preservation, reset safety, and cleanup',
       await query(`DELETE FROM kingsiq.teams WHERE id = $1`, [created.teamId]).catch(() => {});
     }
     await stopServer(server);
-    await closePool();
   }
 });
 
@@ -874,5 +873,97 @@ test('configStore enforces masking, allowlist, newline injection rejection, and 
       ok = true;
     });
     assert.equal(ok, true, `Expected loopback IP ${ip} to be allowed`);
+  }
+});
+
+test('Generalized primary team branding supports rename, conflict guard, and Punjab Kings restore', async () => {
+  const app = createApp();
+  const { server, baseUrl } = await startServer(app);
+  let conflictTeamId = null;
+  let conflictPlayerId = null;
+
+  try {
+    // 1. Default primary team is Punjab Kings (PBKS)
+    const initialRes = await fetch(`${baseUrl}/api/cricket/settings`);
+    assert.equal(initialRes.status, 200);
+    const initial = (await initialRes.json()).settings;
+    assert.equal(initial.primary_team_name, 'Punjab Kings');
+    assert.equal(initial.primary_team_code, 'PBKS');
+    assert.equal(initial.is_default_team, true);
+
+    // 2. Rename primary team name, code, and home venue
+    const updRes = await fetch(`${baseUrl}/api/cricket/settings`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        primary_team_name: 'Royal Lions',
+        primary_team_code: 'rlc',
+        default_venue: 'Lions Arena',
+      }),
+    });
+    assert.equal(updRes.status, 200);
+    const updJson = await updRes.json();
+    assert.equal(updJson.primary_team.name, 'Royal Lions');
+    assert.equal(updJson.primary_team.code, 'RLC');
+    assert.equal(updJson.primary_team.home_venue, 'Lions Arena');
+
+    // Reflected in both /settings and /dashboard
+    const afterRes = await fetch(`${baseUrl}/api/cricket/settings`);
+    const after = (await afterRes.json()).settings;
+    assert.equal(after.primary_team_name, 'Royal Lions');
+    assert.equal(after.primary_team_code, 'RLC');
+    assert.equal(after.default_venue, 'Lions Arena');
+    assert.equal(after.is_default_team, false);
+
+    const dashRes = await fetch(`${baseUrl}/api/cricket/dashboard`);
+    const dash = await dashRes.json();
+    assert.equal(dash.primary_team.name, 'Royal Lions');
+    assert.equal(dash.primary_team.code, 'RLC');
+
+    // 3. Reject conflicting team code used by an opponent with existing players (409)
+    const conflictCode = `CNF${Date.now().toString().slice(-4)}`;
+    const tRes = await fetch(`${baseUrl}/api/cricket/teams`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ code: conflictCode, name: 'Conflict Opponent' }),
+    });
+    assert.equal(tRes.status, 201);
+    conflictTeamId = (await tRes.json()).team.id;
+
+    const pRes = await fetch(`${baseUrl}/api/cricket/players`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ team_id: conflictTeamId, full_name: 'Conflict Player', role: 'Batter' }),
+    });
+    assert.equal(pRes.status, 201);
+    conflictPlayerId = (await pRes.json()).player.id;
+
+    const badCodeRes = await fetch(`${baseUrl}/api/cricket/settings`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ primary_team_code: conflictCode }),
+    });
+    assert.equal(badCodeRes.status, 409);
+
+    // 4. Restore default Punjab Kings (PBKS)
+    const restoreRes = await fetch(`${baseUrl}/api/cricket/settings`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ restore_default_team: true }),
+    });
+    assert.equal(restoreRes.status, 200);
+    const restored = (await (await fetch(`${baseUrl}/api/cricket/settings`)).json()).settings;
+    assert.equal(restored.primary_team_name, 'Punjab Kings');
+    assert.equal(restored.primary_team_code, 'PBKS');
+    assert.equal(restored.is_default_team, true);
+  } finally {
+    if (conflictPlayerId) {
+      await query(`DELETE FROM kingsiq.players WHERE id = $1`, [conflictPlayerId]).catch(() => {});
+    }
+    if (conflictTeamId) {
+      await query(`DELETE FROM kingsiq.teams WHERE id = $1`, [conflictTeamId]).catch(() => {});
+    }
+    await stopServer(server);
+    await closePool();
   }
 });

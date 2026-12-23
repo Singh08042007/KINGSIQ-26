@@ -36,7 +36,7 @@ const ROLE_TABS = ['All', 'Batter', 'Wicket-Keeper', 'All-Rounder', 'Bowler'];
 export const SquadManagementPage: React.FC = () => {
   const navigate = useNavigate();
   const { pushToast } = useApp();
-  const { primaryTeam, teams, refreshAll } = useCricket();
+  const { primaryTeam, teamCode, teams, refreshAll } = useCricket();
 
   const [players, setPlayers] = useState<CricketPlayer[]>([]);
   const [imports, setImports] = useState<DataImportRecord[]>([]);
@@ -136,7 +136,7 @@ export const SquadManagementPage: React.FC = () => {
   return (
     <div className="space-y-5">
       <SectionHeader
-        title="PBKS Squad Management"
+        title={`${teamCode} Squad Management`}
         subtitle={`${players.length} squad players loaded · Safe Excel imports preserve existing stats`}
         action={
           <>
@@ -262,10 +262,10 @@ export const SquadManagementPage: React.FC = () => {
           ) : filtered.length === 0 ? (
             <EmptyState
               icon={<Users className="h-5 w-5" />}
-              title={players.length === 0 ? 'No PBKS players yet' : 'No matching players'}
+              title={players.length === 0 ? `No ${teamCode} players yet` : 'No matching players'}
               description={
                 players.length === 0
-                  ? 'Import your PBKS Excel squad roster or add players manually to populate the directory.'
+                  ? `Import your ${teamCode} Excel squad roster or add players manually to populate the directory.`
                   : 'Try clearing your role, availability, or search filter.'
               }
               action={

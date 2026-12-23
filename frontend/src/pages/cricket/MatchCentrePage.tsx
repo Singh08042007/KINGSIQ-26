@@ -60,7 +60,7 @@ import type {
 
 export const MatchCentrePage: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
-  const { teams, primaryTeam, refreshDashboard, patchActiveMatch, isAiEnabled } = useCricket();
+  const { teams, primaryTeam, teamName, teamCode, refreshDashboard, patchActiveMatch, isAiEnabled } = useCricket();
   const { pushToast } = useApp();
 
   const [matches, setMatches] = useState<CricketMatch[]>([]);
@@ -82,7 +82,7 @@ export const MatchCentrePage: React.FC = () => {
 
   // Create match modal
   const [createOpen, setCreateOpen] = useState(false);
-  const [newName, setNewName] = useState('PBKS vs CSK — IPL');
+  const [newName, setNewName] = useState(`${teamCode} vs CSK — Match`);
   const [newOpponentId, setNewOpponentId] = useState('');
   const [newPbksSquadId, setNewPbksSquadId] = useState('');
   const [newVenue, setNewVenue] = useState('Mullanpur Stadium');
@@ -181,7 +181,7 @@ export const MatchCentrePage: React.FC = () => {
     }
   }, [analyticsTab, match?.id]);
 
-  const opponents = teams.filter((t) => !t.is_primary && t.code !== 'PBKS');
+  const opponents = teams.filter((t) => !t.is_primary && t.id !== primaryTeam?.id);
 
   const loadMatches = useCallback(async () => {
     const [ms, sqs] = await Promise.all([
@@ -236,7 +236,7 @@ export const MatchCentrePage: React.FC = () => {
       : probHistory.length > 0;
   const pbksProb = livePred?.pbks_win_prob ?? probHistory[probHistory.length - 1]?.pbks_win_prob ?? 50;
   const oppCode = match?.opponent_code || 'OPP';
-  const pbksCode = match?.pbks_code || 'PBKS';
+  const pbksCode = match?.pbks_code || teamCode;
   const isPbksBatting = activeInn
     ? (Boolean(activeInn.batting_team_id && match?.pbks_team_id) &&
         activeInn.batting_team_id === match?.pbks_team_id) ||
@@ -245,7 +245,7 @@ export const MatchCentrePage: React.FC = () => {
   const battingCode = activeInn?.batting_team_code || (isPbksBatting ? pbksCode : oppCode);
   const battingName =
     activeInn?.batting_team_name ||
-    (isPbksBatting ? match?.pbks_name || 'Punjab Kings' : match?.opponent_name || oppCode);
+    (isPbksBatting ? match?.pbks_name || teamName : match?.opponent_name || oppCode);
   const bowlingCode = activeInn?.bowling_team_code || (isPbksBatting ? oppCode : pbksCode);
   const otherInningsNumber: 1 | 2 = (activeInn?.innings_number ?? 1) === 1 ? 2 : 1;
 
@@ -348,7 +348,7 @@ export const MatchCentrePage: React.FC = () => {
       const battingFirstTeamId =
         newBattingFirst === 'PBKS' ? primaryTeam?.id : newOpponentId;
       const created = await cricketApi.createMatch({
-        name: newName.trim() || `PBKS vs Opponent`,
+        name: newName.trim() || `${teamCode} vs Opponent`,
         pbks_team_id: primaryTeam?.id,
         opponent_team_id: newOpponentId,
         pbks_squad_id: newPbksSquadId || null,
@@ -699,7 +699,7 @@ export const MatchCentrePage: React.FC = () => {
               {
                 step: '01',
                 title: 'Configure XI & Conditions',
-                desc: 'Pick your PBKS Playing XI, opponent franchise, venue, pitch type, format (T20/ODI), and dew factor.',
+                desc: `Pick your ${teamCode} Playing XI, opponent franchise, venue, pitch type, format (T20/ODI), and dew factor.`,
               },
               {
                 step: '02',
@@ -804,7 +804,7 @@ export const MatchCentrePage: React.FC = () => {
               <div className="grid gap-3 border-b border-border-subtle bg-canvas px-5 py-3.5 md:grid-cols-2">
                 <TeamFileUploadCard
                   team={primaryTeam}
-                  label="PBKS Squad & Stats File (.xlsx/.xls)"
+                  label={`${teamCode} Squad & Stats File (.xlsx/.xls)`}
                   matchId={match.id}
                   format={match.format || 'T20'}
                   compact
@@ -835,7 +835,7 @@ export const MatchCentrePage: React.FC = () => {
                     const innCode = innItem.batting_team_code || (innIsPbks ? pbksCode : oppCode);
                     const innName =
                       innItem.batting_team_name ||
-                      (innIsPbks ? match.pbks_name || 'Punjab Kings' : match.opponent_name || oppCode);
+                      (innIsPbks ? match.pbks_name || teamName : match.opponent_name || oppCode);
                     return (
                       <button
                         key={innItem.innings_number}
@@ -967,6 +967,7 @@ export const MatchCentrePage: React.FC = () => {
                 <div className="space-y-2 border-t border-border-subtle pt-3.5">
                   <WinProbSplitBar
                     pbksProb={pbksProb}
+                    primaryCode={pbksCode}
                     opponentCode={oppCode}
                     heightClass="h-3"
                     eqLabel="Live Win Probability (50% Equilibrium)"
@@ -1230,12 +1231,14 @@ export const MatchCentrePage: React.FC = () => {
                   <DeepPreMatchReport
                     analysis={deepAnalysis as DeepPreMatchAiAnalysis}
                     meta={deepAiMeta}
+                    primaryCode={pbksCode}
                     opponentCode={oppCode}
                   />
                 ) : (
                   <DeepLiveMatchReport
                     analysis={deepAnalysis as DeepLiveMatchAiAnalysis}
                     meta={deepAiMeta}
+                    primaryCode={pbksCode}
                   />
                 )
               ) : (
@@ -1297,6 +1300,7 @@ export const MatchCentrePage: React.FC = () => {
             {analyticsTab === 'probability' && (
               <WinProbTimelineChart
                 history={analytics?.win_prob_timeline?.length ? analytics.win_prob_timeline : probHistory}
+                primaryCode={pbksCode}
                 opponentCode={oppCode}
                 height={300}
               />
@@ -1305,7 +1309,7 @@ export const MatchCentrePage: React.FC = () => {
               <RunRateComparisonChart data={filteredRrVsRrr} height={280} />
             )}
             {analyticsTab === 'worm' && (
-              <WormChart data={wormData} opponentCode={oppCode} height={280} />
+              <WormChart data={wormData} primaryCode={pbksCode} opponentCode={oppCode} height={280} />
             )}
             {analyticsTab === 'manhattan' && (
               <ManhattanChart
@@ -1404,7 +1408,7 @@ export const MatchCentrePage: React.FC = () => {
               </select>
             </label>
             <label className="block text-xs">
-              <span className="mb-1 block font-medium text-ink-secondary">PBKS Playing XI</span>
+              <span className="mb-1 block font-medium text-ink-secondary">{teamCode} Playing XI</span>
               <select value={newPbksSquadId} onChange={(e) => setNewPbksSquadId(e.target.value)} className="h-9 w-full rounded-[6px] px-2.5 text-xs">
                 <option value="">Default Squad</option>
                 {squads.map((s) => (
@@ -1435,7 +1439,7 @@ export const MatchCentrePage: React.FC = () => {
             <label className="block text-xs">
               <span className="mb-1 block font-medium text-ink-secondary">Batting First</span>
               <select value={newBattingFirst} onChange={(e) => setNewBattingFirst(e.target.value as 'PBKS' | 'OPP')} className="h-9 w-full rounded-[6px] px-2.5 text-xs">
-                <option value="PBKS">PBKS</option>
+                <option value="PBKS">{teamCode}</option>
                 <option value="OPP">Opponent</option>
               </select>
             </label>

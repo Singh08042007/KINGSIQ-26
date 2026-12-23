@@ -33,10 +33,10 @@ import type {
 } from '../../types/cricket';
 
 export const MatchPredictionsPage: React.FC = () => {
-  const { teams, primaryTeam, refreshAll, isAiEnabled } = useCricket();
+  const { teams, primaryTeam, teamName, teamCode, refreshAll, isAiEnabled } = useCricket();
   const { pushToast } = useApp();
 
-  const opponents = teams.filter((t) => !t.is_primary && t.code !== 'PBKS');
+  const opponents = teams.filter((t) => !t.is_primary && t.id !== primaryTeam?.id);
   const [squads, setSquads] = useState<SquadCombination[]>([]);
   const [history, setHistory] = useState<MatchPredictionOutput[]>([]);
 
@@ -180,7 +180,7 @@ export const MatchPredictionsPage: React.FC = () => {
           {/* PBKS Upload Card */}
           <TeamFileUploadCard
             team={primaryTeam}
-            label="PBKS Squad & Stats (.xlsx/.xls)"
+            label={`${teamCode} Squad & Stats (.xlsx/.xls)`}
             format={format}
             compact
           />
@@ -223,7 +223,7 @@ export const MatchPredictionsPage: React.FC = () => {
               <h3 className="font-display text-lg font-bold text-ink">Match Conditions</h3>
             </div>
             <label className="block text-xs">
-              <span className="mb-1 block font-medium text-ink-secondary">PBKS Playing XI</span>
+              <span className="mb-1 block font-medium text-ink-secondary">{teamCode} Playing XI</span>
               <select
                 value={pbksSquadId}
                 onChange={(e) => setPbksSquadId(e.target.value)}
@@ -280,7 +280,7 @@ export const MatchPredictionsPage: React.FC = () => {
                   onChange={(e) => setTossWinner(e.target.value as 'PBKS' | 'OPP')}
                   className="h-9 w-full rounded-[6px] px-2.5 text-xs"
                 >
-                  <option value="PBKS">PBKS</option>
+                  <option value="PBKS">{teamCode}</option>
                   <option value="OPP">{selectedOpp?.code || 'Opponent'}</option>
                 </select>
               </label>
@@ -320,7 +320,7 @@ export const MatchPredictionsPage: React.FC = () => {
             {!canRunPrediction && selectedOpp && (
               <NoticeBanner
                 tone="warning"
-                title={pbksPlayerCount === 0 ? 'PBKS Excel file required' : 'Opponent Excel file required'}
+                title={pbksPlayerCount === 0 ? `${teamCode} Excel file required` : 'Opponent Excel file required'}
               >
                 {pbksPlayerCount === 0
                   ? 'Upload the PBKS (.xlsx/.xls) squad workbook above to run deep statistical and AI matchup analysis.'
@@ -413,7 +413,7 @@ export const MatchPredictionsPage: React.FC = () => {
                 <div className="relative z-10 grid gap-4 sm:grid-cols-3 items-center py-1">
                   <div className="text-center sm:text-left">
                     <div className="font-mono text-[11px] font-semibold uppercase tracking-[0.07em] text-brand-crimson">
-                      Punjab Kings (PBKS)
+                      {teamName} ({teamCode})
                     </div>
                     <div className="font-display text-[56px] font-bold leading-none tabular-nums text-ink">
                       {Number(result.pbks_win_prob).toFixed(1)}%
@@ -422,7 +422,7 @@ export const MatchPredictionsPage: React.FC = () => {
                   <div className="flex flex-col items-center justify-center gap-2">
                     <RatingGauge
                       value={Number(result.pbks_win_prob)}
-                      label="PBKS Edge"
+                      label={`${teamCode} Edge`}
                       size={112}
                       suffix="%"
                       color="var(--brand-crimson)"
@@ -454,6 +454,7 @@ export const MatchPredictionsPage: React.FC = () => {
                 <div className="relative z-10">
                   <WinProbSplitBar
                     pbksProb={Number(result.pbks_win_prob)}
+                    primaryCode={teamCode}
                     opponentCode={resultOppCode}
                     heightClass="h-3"
                   />
@@ -535,6 +536,7 @@ export const MatchPredictionsPage: React.FC = () => {
                   <DeepPreMatchReport
                     analysis={result.ai_analysis}
                     meta={result.ai_meta}
+                    primaryCode={teamCode}
                     opponentCode={resultOppCode}
                   />
                 )
@@ -545,10 +547,11 @@ export const MatchPredictionsPage: React.FC = () => {
                 <Surface className="p-5">
                   <SectionHeader
                     title="Quantitative Factor Contributions"
-                    subtitle="Positive shifts boost PBKS probability"
+                    subtitle={`Positive shifts boost ${teamCode} probability`}
                   />
                   <div className="mt-2">
                     <FactorDivergingChart
+                      primaryCode={teamCode}
                       data={(result.factor_contributions || []).map((f) => ({
                         label: f.factor,
                         value: Number(f.impact_pbks_pct),

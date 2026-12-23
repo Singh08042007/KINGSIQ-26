@@ -34,10 +34,10 @@ import type {
 
 export const OpponentAnalysisPage: React.FC = () => {
   const [searchParams] = useSearchParams();
-  const { teams, primaryTeam, refreshTeams } = useCricket();
+  const { teams, primaryTeam, teamCode, refreshTeams } = useCricket();
   const { pushToast } = useApp();
 
-  const opponentTeams = teams.filter((t) => !t.is_primary && t.code !== 'PBKS');
+  const opponentTeams = teams.filter((t) => !t.is_primary && t.id !== primaryTeam?.id);
   const [selectedTeamId, setSelectedTeamId] = useState<string>('');
   const [tab, setTab] = useState<'compare' | 'squad'>('compare');
 
@@ -142,7 +142,7 @@ export const OpponentAnalysisPage: React.FC = () => {
     <div className="space-y-5">
       <SectionHeader
         title="Opponent Analysis & Head-to-Head"
-        subtitle="Compare PBKS Playing XIs against any IPL or custom franchise"
+        subtitle={`Compare ${teamCode} Playing XIs against any IPL or custom franchise`}
         action={
           <>
             <Button variant="secondary" size="sm" onClick={() => setAddTeamOpen(true)}>
@@ -199,13 +199,13 @@ export const OpponentAnalysisPage: React.FC = () => {
           {/* Controls */}
           <Surface className="flex flex-wrap items-end gap-3 p-4">
             <label className="block min-w-[220px] flex-1 text-xs">
-              <span className="mb-1 block font-medium text-ink-secondary">PBKS Saved XI</span>
+              <span className="mb-1 block font-medium text-ink-secondary">{teamCode} Saved XI</span>
               <select
                 value={pbksSquadId}
                 onChange={(e) => setPbksSquadId(e.target.value)}
                 className="h-9 w-full rounded-[6px] px-3 text-xs"
               >
-                <option value="">All Available PBKS Players</option>
+                <option value="">All Available {teamCode} Players</option>
                 {pbksSquads.map((s) => (
                   <option key={s.id} value={s.id}>
                     {s.name} ({s.player_ids?.length ?? 0} players)
@@ -235,7 +235,7 @@ export const OpponentAnalysisPage: React.FC = () => {
           {!report ? (
             <EmptyState
               icon={<Swords className="h-5 w-5" />}
-              title={`Compare PBKS vs ${selectedTeam?.code || 'Opponent'}`}
+              title={`Compare ${teamCode} vs ${selectedTeam?.code || 'Opponent'}`}
               description="Run a 10-axis Head-to-Head evaluation across batting, bowling, powerplay, death overs, spin, pace, and squad depth. Missing stats are flagged honestly."
               action={
                 <Button variant="primary" size="sm" onClick={() => void handleRunCompare()}>
@@ -248,7 +248,7 @@ export const OpponentAnalysisPage: React.FC = () => {
               {/* Top Summary Cards */}
               <div className="grid gap-4 sm:grid-cols-3">
                 <Surface className="p-4 border-l-[3px] border-l-brand-crimson">
-                  <div className="text-xs text-ink-muted">PBKS Overall Score</div>
+                  <div className="text-xs text-ink-muted">{teamCode} Overall Score</div>
                   <div className="mt-1 font-display text-3xl font-bold tabular-nums text-ink">
                     {report.pbks_overall_score !== null && report.pbks_overall_score !== undefined
                       ? report.pbks_overall_score.toFixed(1)
@@ -275,7 +275,7 @@ export const OpponentAnalysisPage: React.FC = () => {
                   <div className="text-xs text-ink-muted">Recorded H2H History</div>
                   {report.h2h_records && report.h2h_records.total_matches > 0 ? (
                     <div className="mt-1 font-display text-2xl font-bold tabular-nums text-ink">
-                      PBKS {report.h2h_records.pbks_wins} – {report.h2h_records.opponent_wins}{' '}
+                      {teamCode} {report.h2h_records.pbks_wins} – {report.h2h_records.opponent_wins}{' '}
                       {selectedTeam?.code}
                     </div>
                   ) : (
@@ -296,11 +296,12 @@ export const OpponentAnalysisPage: React.FC = () => {
                 <Surface className="p-5">
                   <SectionHeader
                     title="10-Axis Team Strength Radar"
-                    subtitle={`PBKS vs ${selectedTeam?.code || 'Opponent'}`}
+                    subtitle={`${teamCode} vs ${selectedTeam?.code || 'Opponent'}`}
                   />
                   <div className="mt-2">
                     <TeamComparisonRadar
                       axes={report.axes || []}
+                      primaryCode={teamCode}
                       opponentCode={selectedTeam?.code || 'OPP'}
                     />
                   </div>
@@ -308,11 +309,12 @@ export const OpponentAnalysisPage: React.FC = () => {
 
                 <Surface className="p-5">
                   <SectionHeader
-                    title="PBKS Advantage Delta"
-                    subtitle="Positive favours PBKS · Negative favours Opponent"
+                    title={`${teamCode} Advantage Delta`}
+                    subtitle={`Positive favours ${teamCode} · Negative favours Opponent`}
                   />
                   <div className="mt-2">
                     <FactorDivergingChart
+                      primaryCode={teamCode}
                       data={(report.axes || []).map((a) => ({
                         label: a.axis,
                         value:
@@ -339,7 +341,11 @@ export const OpponentAnalysisPage: React.FC = () => {
                         >
                           <div className="flex items-center justify-between gap-2 font-semibold text-ink">
                             <span>{m.title || `${m.pbks_player} vs ${m.opponent_player}`}</span>
-                            {m.edge && <Badge tone={m.edge === 'PBKS' ? 'crimson' : 'info'}>{m.edge}</Badge>}
+                            {m.edge && (
+                              <Badge tone={m.edge === 'PBKS' ? 'crimson' : 'info'}>
+                                {m.edge === 'PBKS' ? teamCode : m.edge}
+                              </Badge>
+                            )}
                           </div>
                           {m.detail && <p className="mt-1 text-ink-secondary">{m.detail}</p>}
                         </div>

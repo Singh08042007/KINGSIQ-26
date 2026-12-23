@@ -42,19 +42,20 @@ const NAV_GROUPS = [
   },
 ];
 
-const BrandLockup: React.FC<{ collapsed: boolean; logoUrl?: string | null }> = ({
-  collapsed,
-  logoUrl,
-}) => (
+const BrandLockup: React.FC<{
+  collapsed: boolean;
+  logoUrl?: string | null;
+  teamName: string;
+}> = ({ collapsed, logoUrl, teamName }) => (
   <div className="flex items-center gap-2.5 overflow-hidden">
-    <KingsIqEmblem size={36} logoUrl={logoUrl} />
+    <KingsIqEmblem size={36} logoUrl={logoUrl} teamName={teamName} />
     {!collapsed && (
       <div className="min-w-0 leading-none">
         <div className="font-display text-[23px] font-bold tracking-tight text-ink">
           KINGS<span className="text-brand-crimson">IQ</span>
         </div>
         <div className="mt-0.5 truncate text-[10px] font-semibold text-brand-gold">
-          Punjab Kings
+          {teamName}
         </div>
       </div>
     )}
@@ -64,7 +65,7 @@ const BrandLockup: React.FC<{ collapsed: boolean; logoUrl?: string | null }> = (
 export const Sidebar: React.FC = () => {
   const location = useLocation();
   const { sidebarCollapsed, setSidebarCollapsed, mobileNavOpen, setMobileNavOpen } = useApp();
-  const { settings, dashboard } = useCricket();
+  const { teamName, teamCode, teamLogoUrl, dashboard } = useCricket();
 
   const liveMatchActive = dashboard?.active_match?.status === 'live';
 
@@ -159,7 +160,7 @@ export const Sidebar: React.FC = () => {
             sidebarCollapsed ? 'justify-center px-2' : 'justify-between'
           }`}
         >
-          <BrandLockup collapsed={sidebarCollapsed} logoUrl={settings.logo_url} />
+          <BrandLockup collapsed={sidebarCollapsed} logoUrl={teamLogoUrl} teamName={teamName} />
         </div>
 
         {renderLinks(sidebarCollapsed)}
@@ -171,7 +172,7 @@ export const Sidebar: React.FC = () => {
           >
             <div className="flex items-center justify-between gap-2">
               <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.08em] text-ink-muted">
-                PBKS Pulse
+                {teamCode} Pulse
               </span>
               <span className="font-mono text-[10px] font-semibold text-brand-gold">
                 IPL OPS
@@ -249,7 +250,7 @@ export const Sidebar: React.FC = () => {
               aria-hidden="true"
             />
             <div className="flex h-[58px] items-center justify-between border-b border-border-subtle px-4">
-              <BrandLockup collapsed={false} logoUrl={settings.logo_url} />
+              <BrandLockup collapsed={false} logoUrl={teamLogoUrl} teamName={teamName} />
               <button
                 type="button"
                 onClick={() => setMobileNavOpen(false)}

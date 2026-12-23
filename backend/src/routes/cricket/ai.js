@@ -40,7 +40,7 @@ async function appendAiHistory(entry) {
 
 async function buildMatchContext(matchId) {
   const mRes = await query(
-    `SELECT m.*, pt.code AS pbks_code, ot.code AS opponent_code, ot.name AS opponent_name
+    `SELECT m.*, pt.code AS pbks_code, pt.name AS pbks_name, ot.code AS opponent_code, ot.name AS opponent_name
      FROM kingsiq.matches m
      LEFT JOIN kingsiq.teams pt ON pt.id = m.pbks_team_id
      LEFT JOIN kingsiq.teams ot ON ot.id = m.opponent_team_id
@@ -71,6 +71,8 @@ async function buildMatchContext(matchId) {
     pitch_type: m.pitch_type,
     dew_factor: Boolean(m.dew_factor),
     format: m.format,
+    primary_team_code: m.pbks_code || 'PBKS',
+    primary_team_name: m.pbks_name || 'Punjab Kings',
     opponent_code: m.opponent_code,
     opponent_name: m.opponent_name,
     current_innings: m.current_innings,
@@ -160,6 +162,7 @@ async function buildGeneralCricketContext({ matchId = null } = {}) {
     : null;
 
   return {
+    primary_team: pbks ? { name: pbks.name, code: pbks.code } : { name: 'Punjab Kings', code: 'PBKS' },
     pbks_squad_summary: pbksSquadSummary,
     top_rated_players: topRatedPlayers,
     active_match: activeMatch,

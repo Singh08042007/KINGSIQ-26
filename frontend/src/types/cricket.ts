@@ -754,8 +754,15 @@ export interface ExcelPreviewResponse {
 export interface CricketSettings {
   theme_default?: 'dark' | 'light';
   logo_url?: string | null;
+  logo_filename?: string | null;
   custom_logo_filename?: string | null;
   primary_team_name?: string;
+  primary_team_code?: string;
+  primary_team_short_name?: string;
+  default_venue?: string;
+  default_format?: 'T20' | 'ODI';
+  is_default_team?: boolean;
+  restore_default_team?: boolean;
   ai_mode?: AiMode;
   [key: string]: unknown;
 }

@@ -19,12 +19,14 @@ import type {
 interface DeepPreMatchReportProps {
   analysis: DeepPreMatchAiAnalysis;
   meta?: DeepAnalysisMeta | null;
+  primaryCode?: string;
   opponentCode?: string;
 }
 
 export const DeepPreMatchReport: React.FC<DeepPreMatchReportProps> = ({
   analysis,
   meta,
+  primaryCode = 'PBKS',
   opponentCode = 'OPP',
 }) => {
   const isLiveAi = meta ? meta.available && !meta.fallback : true;
@@ -150,7 +152,15 @@ export const DeepPreMatchReport: React.FC<DeepPreMatchReportProps> = ({
                       </span>
                       <div className="flex items-center gap-1.5">
                         {m.phase && <Badge tone="neutral">{m.phase}</Badge>}
-                        {m.edge && <Badge tone={edgeTone}>{m.edge === 'Opponent' ? opponentCode : m.edge}</Badge>}
+                        {m.edge && (
+                          <Badge tone={edgeTone}>
+                            {m.edge === 'Opponent'
+                              ? opponentCode
+                              : m.edge === 'PBKS'
+                                ? primaryCode
+                                : m.edge}
+                          </Badge>
+                        )}
                       </div>
                     </div>
                     <p className="mt-1.5 text-xs leading-relaxed text-ink-secondary">{m.analysis}</p>
@@ -167,7 +177,7 @@ export const DeepPreMatchReport: React.FC<DeepPreMatchReportProps> = ({
             <div className="rounded-[8px] border border-border-subtle bg-elevated p-3.5">
               <div className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-status-win">
                 <CheckCircle2 className="h-3.5 w-3.5" />
-                PBKS Winning Blueprint
+                {primaryCode} Winning Blueprint
               </div>
               <ul className="space-y-1.5 text-xs text-ink-secondary list-disc pl-4">
                 {analysis.pbks_winning_blueprint.map((item, i) => (
@@ -195,7 +205,7 @@ export const DeepPreMatchReport: React.FC<DeepPreMatchReportProps> = ({
             <div className="rounded-[8px] border border-border-subtle bg-elevated p-3.5">
               <div className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-status-danger">
                 <AlertTriangle className="h-3.5 w-3.5" />
-                PBKS Tactical Risks
+                {primaryCode} Tactical Risks
               </div>
               <ul className="space-y-1.5 text-xs text-ink-secondary list-disc pl-4">
                 {analysis.pbks_risks.map((item, i) => (
@@ -227,11 +237,13 @@ export const DeepPreMatchReport: React.FC<DeepPreMatchReportProps> = ({
 interface DeepLiveMatchReportProps {
   analysis: DeepLiveMatchAiAnalysis;
   meta?: DeepAnalysisMeta | null;
+  primaryCode?: string;
 }
 
 export const DeepLiveMatchReport: React.FC<DeepLiveMatchReportProps> = ({
   analysis,
   meta,
+  primaryCode = 'PBKS',
 }) => {
   const isLiveAi = meta ? meta.available && !meta.fallback : true;
 
@@ -310,7 +322,7 @@ export const DeepLiveMatchReport: React.FC<DeepLiveMatchReportProps> = ({
         )}
         {analysis.pbks_winning_path && analysis.pbks_winning_path.length > 0 && (
           <div className="rounded-[8px] border border-border-subtle bg-elevated p-3.5">
-            <div className="mb-1.5 text-xs font-semibold text-status-win">PBKS Winning Path</div>
+            <div className="mb-1.5 text-xs font-semibold text-status-win">{primaryCode} Winning Path</div>
             <ul className="space-y-1 text-xs text-ink-secondary list-disc pl-4">
               {analysis.pbks_winning_path.map((t, i) => (
                 <li key={i}>{t}</li>

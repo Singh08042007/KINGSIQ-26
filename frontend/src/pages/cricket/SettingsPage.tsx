@@ -45,8 +45,31 @@ export const SettingsPage: React.FC = () => {
   const location = useLocation();
   const { theme, setTheme } = useTheme();
   const { health, refreshHealth, refreshSessions, selectSession, pushToast } = useApp();
-  const { settings, refreshSettings, refreshAll, aiMode, isAiEnabled, aiModeBusy, setAiMode } =
-    useCricket();
+  const {
+    settings,
+    primaryTeam,
+    teamName,
+    teamCode,
+    teamLogoUrl,
+    refreshAll,
+    aiMode,
+    isAiEnabled,
+    aiModeBusy,
+    setAiMode,
+  } = useCricket();
+
+  const [identityName, setIdentityName] = useState(teamName);
+  const [identityCode, setIdentityCode] = useState(teamCode);
+  const [identityVenue, setIdentityVenue] = useState(
+    primaryTeam?.home_venue || settings.default_venue || '',
+  );
+  const [identityBusy, setIdentityBusy] = useState(false);
+
+  useEffect(() => {
+    setIdentityName(teamName);
+    setIdentityCode(teamCode);
+    setIdentityVenue(primaryTeam?.home_venue || settings.default_venue || '');
+  }, [teamName, teamCode, primaryTeam?.home_venue, settings.default_venue]);
 
   useEffect(() => {
     if (location.hash === '#credentials') {
@@ -175,14 +198,74 @@ export const SettingsPage: React.FC = () => {
     }
   };
 
+  const handleSaveTeamIdentity = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleanName = identityName.trim();
+    const cleanCode = identityCode.trim().toUpperCase();
+    if (cleanName.length < 2) {
+      pushToast({ tone: 'warning', title: 'Team name must be at least 2 characters.' });
+      return;
+    }
+    if (!/^[A-Z0-9_-]{2,10}$/.test(cleanCode)) {
+      pushToast({
+        tone: 'warning',
+        title: 'Team code must be 2–10 letters, numbers, hyphens, or underscores.',
+      });
+      return;
+    }
+    setIdentityBusy(true);
+    try {
+      await cricketApi.updateSettings({
+        primary_team_name: cleanName,
+        primary_team_code: cleanCode,
+        default_venue: identityVenue.trim() || undefined,
+      });
+      await refreshAll();
+      pushToast({
+        tone: 'success',
+        title: 'Team identity updated',
+        description: `Workspace branding switched to ${cleanName} (${cleanCode}).`,
+      });
+    } catch (err) {
+      pushToast({
+        tone: 'error',
+        title: 'Could not update team identity',
+        description: err instanceof Error ? err.message : undefined,
+      });
+    } finally {
+      setIdentityBusy(false);
+    }
+  };
+
+  const handleRestoreDefaultTeam = async () => {
+    setIdentityBusy(true);
+    try {
+      await cricketApi.updateSettings({ restore_default_team: true });
+      await refreshAll();
+      pushToast({
+        tone: 'info',
+        title: 'Restored default team (Punjab Kings)',
+        description: 'Name, code (PBKS), home venue, and official shield crest restored.',
+      });
+    } catch (err) {
+      pushToast({
+        tone: 'error',
+        title: 'Could not restore default team',
+        description: err instanceof Error ? err.message : undefined,
+      });
+    } finally {
+      setIdentityBusy(false);
+    }
+  };
+
   const handleLogoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const f = e.target.files?.[0];
     if (!f) return;
     setLogoBusy(true);
     try {
       await cricketApi.uploadLogo(f);
-      await refreshSettings();
-      pushToast({ tone: 'success', title: 'Team emblem updated' });
+      await refreshAll();
+      pushToast({ tone: 'success', title: 'Team logo updated' });
     } catch (err) {
       pushToast({
         tone: 'error',
@@ -198,8 +281,8 @@ export const SettingsPage: React.FC = () => {
     setLogoBusy(true);
     try {
       await cricketApi.deleteLogo();
-      await refreshSettings();
-      pushToast({ tone: 'info', title: 'Restored geometric KINGSIQ shield' });
+      await refreshAll();
+      pushToast({ tone: 'info', title: 'Restored default Punjab Kings shield' });
     } finally {
       setLogoBusy(false);
     }
@@ -399,18 +482,49 @@ export const SettingsPage: React.FC = () => {
         </div>
       </Surface>
 
-      {/* Team Emblem & Historical Dataset */}
-      <div className="grid gap-5 lg:grid-cols-2">
-        <Surface className="p-5 space-y-4">
-          <h3 className="font-display text-xl font-bold text-ink">Team Emblem</h3>
-          <div className="flex items-center gap-4">
-            <KingsIqEmblem size={64} logoUrl={settings.logo_url} />
-            <div className="space-y-1">
-              <div className="text-sm font-semibold text-ink">Official Punjab Kings Shield</div>
-              <p className="text-xs text-ink-muted">
-                Active by default across sidebar, header, hero, and favicon. Optionally upload a custom PNG, JPG, SVG, or WEBP override (max 2MB).
+      {/* Team Identity & Branding + Historical Dataset */}
+      <Surface className="p-5 space-y-5">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <div className="flex flex-wrap items-center gap-2">
+              <h3 className="font-display text-xl font-bold text-ink">
+                Team Identity &amp; Branding
+              </h3>
+              <Badge tone={settings.is_default_team ? 'crimson' : 'gold'}>
+                {settings.is_default_team ? 'Default: Punjab Kings' : `Custom: ${teamCode}`}
+              </Badge>
+            </div>
+            <p className="mt-0.5 text-xs text-ink-secondary">
+              Customize your primary team name, short code, home venue, and logo across the entire dashboard, charts, browser tab, and AI analyst. Punjab Kings (PBKS) remains the default.
+            </p>
+          </div>
+          {!settings.is_default_team && (
+            <Button
+              variant="secondary"
+              size="sm"
+              disabled={identityBusy || logoBusy}
+              onClick={() => void handleRestoreDefaultTeam()}
+            >
+              <RotateCcw className="h-3.5 w-3.5" />
+              Restore Punjab Kings Default
+            </Button>
+          )}
+        </div>
+
+        <div className="grid gap-6 lg:grid-cols-12">
+          {/* Logo Column */}
+          <div className="flex items-start gap-4 rounded-[9px] border border-border-subtle bg-elevated p-4 lg:col-span-5">
+            <KingsIqEmblem size={64} logoUrl={teamLogoUrl} teamName={teamName} />
+            <div className="min-w-0 space-y-1">
+              <div className="truncate text-sm font-semibold text-ink">{teamName}</div>
+              <div className="font-mono text-[11px] text-ink-muted">
+                Code: <strong className="text-brand-crimson">{teamCode}</strong>
+                {settings.logo_filename ? ` · Custom: ${settings.logo_filename}` : ' · Default Shield'}
+              </div>
+              <p className="text-[11.5px] leading-relaxed text-ink-muted">
+                Upload a PNG, JPG, SVG, or WEBP logo (max 2MB) to override the default Punjab Kings crest.
               </p>
-              <div className="flex flex-wrap gap-2 pt-1.5">
+              <div className="flex flex-wrap gap-2 pt-2">
                 <label className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-[6px] bg-brand-crimson px-3 text-xs font-medium text-white hover:bg-brand-crimson-hover">
                   <Upload className="h-3.5 w-3.5" />
                   {logoBusy ? 'Uploading...' : 'Upload Logo'}
@@ -421,17 +535,82 @@ export const SettingsPage: React.FC = () => {
                     onChange={(e) => void handleLogoUpload(e)}
                   />
                 </label>
-                {settings.logo_url && (
-                  <Button variant="secondary" size="sm" onClick={() => void handleResetLogo()}>
-                    Restore Official Shield
+                {teamLogoUrl && (
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    disabled={logoBusy}
+                    onClick={() => void handleResetLogo()}
+                  >
+                    Remove Custom Logo
                   </Button>
                 )}
               </div>
             </div>
           </div>
-        </Surface>
 
-        <Surface className="p-5 space-y-4">
+          {/* Name / Code / Venue Form */}
+          <form onSubmit={handleSaveTeamIdentity} className="space-y-3 lg:col-span-7">
+            <div className="grid gap-3 sm:grid-cols-3">
+              <label className="block text-xs sm:col-span-2">
+                <span className="mb-1 block font-medium text-ink-secondary">
+                  Primary Team Name
+                </span>
+                <input
+                  type="text"
+                  value={identityName}
+                  onChange={(e) => setIdentityName(e.target.value)}
+                  placeholder="Punjab Kings"
+                  minLength={2}
+                  maxLength={120}
+                  required
+                  className="h-9 w-full rounded-[6px] px-3 text-sm"
+                />
+              </label>
+              <label className="block text-xs">
+                <span className="mb-1 block font-medium text-ink-secondary">
+                  Team Code (2–10)
+                </span>
+                <input
+                  type="text"
+                  value={identityCode}
+                  onChange={(e) =>
+                    setIdentityCode(e.target.value.toUpperCase().replace(/[^A-Z0-9_-]/g, ''))
+                  }
+                  placeholder="PBKS"
+                  minLength={2}
+                  maxLength={10}
+                  required
+                  className="h-9 w-full rounded-[6px] px-3 font-mono text-sm uppercase"
+                />
+              </label>
+            </div>
+            <label className="block text-xs">
+              <span className="mb-1 block font-medium text-ink-secondary">Home Venue</span>
+              <input
+                type="text"
+                value={identityVenue}
+                onChange={(e) => setIdentityVenue(e.target.value)}
+                placeholder="Maharaja Yadavindra Singh International Cricket Stadium, Mullanpur"
+                maxLength={200}
+                className="h-9 w-full rounded-[6px] px-3 text-xs"
+              />
+            </label>
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+              <span className="text-[11px] text-ink-muted">
+                Changes save immediately to PostgreSQL and refresh sidebar, top bar, charts &amp; AI prompts.
+              </span>
+              <Button type="submit" variant="primary" size="sm" disabled={identityBusy}>
+                <Check className="h-3.5 w-3.5" />
+                {identityBusy ? 'Saving...' : 'Save Team Identity'}
+              </Button>
+            </div>
+          </form>
+        </div>
+      </Surface>
+
+      {/* Historical Match Dataset */}
+      <Surface className="p-5 space-y-4">
           <h3 className="font-display text-xl font-bold text-ink">
             Historical Match Dataset (ML Calibration)
           </h3>
@@ -461,7 +640,6 @@ export const SettingsPage: React.FC = () => {
           </div>
           {histResult && <NoticeBanner tone="success">{histResult}</NoticeBanner>}
         </Surface>
-      </div>
 
       {/* Blank Excel Templates */}
       <Surface className="p-5 space-y-3">
@@ -786,7 +964,7 @@ export const SettingsPage: React.FC = () => {
               />
               <div>
                 <div className="font-semibold text-ink">
-                  Keep PBKS squad players &amp; statistics
+                  Keep {teamCode} squad players &amp; statistics
                 </div>
                 <div className="text-ink-muted">
                   Only clear opponents, matches, predictions, reports, AI history, and general BI workbooks.

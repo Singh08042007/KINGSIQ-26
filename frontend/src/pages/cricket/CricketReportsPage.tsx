@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import { cricketApi } from '../../api/cricketClient';
 import { useApp } from '../../context/AppContext';
+import { useCricket } from '../../context/CricketContext';
 import {
   Badge,
   Button,
@@ -31,10 +32,11 @@ const REPORT_TYPES = [
 
 export const CricketReportsPage: React.FC = () => {
   const { pushToast } = useApp();
+  const { teamCode } = useCricket();
   const [tab, setTab] = useState<'cricket' | 'workbook'>('cricket');
   const [reports, setReports] = useState<CricketReport[]>([]);
   const [reportType, setReportType] = useState('squad_analysis');
-  const [title, setTitle] = useState('PBKS Intelligence Snapshot');
+  const [title, setTitle] = useState(`${teamCode} Intelligence Snapshot`);
   const [summary, setSummary] = useState('');
   const [busy, setBusy] = useState(false);
 
@@ -97,7 +99,7 @@ export const CricketReportsPage: React.FC = () => {
 
       <Tabs
         items={[
-          { id: 'cricket', label: 'PBKS Cricket Reports', count: reports.length, icon: <FileBarChart2 className="h-3.5 w-3.5" /> },
+          { id: 'cricket', label: `${teamCode} Cricket Reports`, count: reports.length, icon: <FileBarChart2 className="h-3.5 w-3.5" /> },
           { id: 'workbook', label: 'Workbook Reports', icon: <FileSpreadsheet className="h-3.5 w-3.5" /> },
         ]}
         activeId={tab}

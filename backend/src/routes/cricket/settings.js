@@ -17,6 +17,7 @@ const {
   requireLocalRequest,
 } = require('../../services/configStore');
 const { testGeminiCredentials } = require('../../services/geminiClient');
+const { getPrimaryTeam } = require('../../services/cricketHelpers');
 
 const router = express.Router();
 
@@ -32,9 +33,23 @@ const MIME_BY_EXT = {
   webp: 'image/webp',
 };
 
+const DEFAULT_TEAM_CODE = 'PBKS';
+const DEFAULT_TEAM_NAME = 'Punjab Kings';
+const DEFAULT_TEAM_SHORT_NAME = 'Punjab';
+const DEFAULT_TEAM_VENUE = 'Maharaja Yadavindra Singh International Cricket Stadium, Mullanpur';
+
 const updateSettingsSchema = z.object({
   theme_default: z.enum(['dark', 'light']).optional(),
   primary_team_name: z.string().trim().min(2).max(120).optional(),
+  primary_team_code: z
+    .string()
+    .trim()
+    .min(2)
+    .max(10)
+    .regex(/^[A-Za-z0-9_-]+$/, 'Team code must be 2-10 letters, numbers, hyphens, or underscores.')
+    .optional(),
+  primary_team_short_name: z.string().trim().min(2).max(40).optional(),
+  restore_default_team: z.boolean().optional(),
   default_format: z.enum(['T20', 'ODI']).optional(),
   default_venue: z.string().trim().max(200).nullable().optional(),
   ai_mode: z.enum(['with_ai', 'without_ai']).optional(),
@@ -251,7 +266,10 @@ function verifyLogoMagicBytes(buffer, ext) {
 // GET /api/cricket/settings
 router.get('/settings', async (_req, res, next) => {
   try {
-    const rowsRes = await query(`SELECT key, value, updated_at FROM kingsiq.app_settings`);
+    const [rowsRes, primaryTeam] = await Promise.all([
+      query(`SELECT key, value, updated_at FROM kingsiq.app_settings`),
+      getPrimaryTeam(),
+    ]);
     const map = {};
     for (const r of rowsRes.rows) {
       if (r.key === 'cricket_ai_history') continue;
@@ -260,23 +278,45 @@ router.get('/settings', async (_req, res, next) => {
 
     const logoMeta = map.team_logo || null;
     const hasLogoFile = Boolean(logoMeta?.stored_filename && fs.existsSync(path.join(BRANDING_DIR, logoMeta.stored_filename)));
+    const resolvedCode = primaryTeam?.code || map.primary_team_code?.code || DEFAULT_TEAM_CODE;
+    const resolvedName = primaryTeam?.name || map.primary_team_name?.name || DEFAULT_TEAM_NAME;
+    const resolvedShortName = primaryTeam?.short_name || DEFAULT_TEAM_SHORT_NAME;
+    const resolvedVenue = primaryTeam?.home_venue || map.default_venue?.venue || DEFAULT_TEAM_VENUE;
 
     return res.status(200).json({
       settings: {
         theme_default: map.theme_default?.theme || 'dark',
-        primary_team_code: map.primary_team_code?.code || 'PBKS',
-        primary_team_name: map.primary_team_name?.name || 'Punjab Kings',
+        primary_team_code: resolvedCode,
+        primary_team_name: resolvedName,
+        primary_team_short_name: resolvedShortName,
         default_format: map.default_format?.format || 'T20',
-        default_venue: map.default_venue?.venue || 'Maharaja Yadavindra Singh International Cricket Stadium, Mullanpur',
+        default_venue: resolvedVenue,
         ai_mode: getAiMode(),
         logo_url: hasLogoFile ? `/api/cricket/settings/logo-file?v=${encodeURIComponent(logoMeta.version || '1')}` : null,
         logo_filename: hasLogoFile ? logoMeta.original_filename : null,
+        is_default_team:
+          resolvedCode === DEFAULT_TEAM_CODE &&
+          resolvedName === DEFAULT_TEAM_NAME &&
+          !hasLogoFile,
       },
     });
   } catch (err) {
     return next(err);
   }
 });
+
+async function countTeamReferences(client, teamId) {
+  const counts = await client.query(
+    `SELECT
+       (SELECT COUNT(*)::int FROM kingsiq.players WHERE team_id = $1) +
+       (SELECT COUNT(*)::int FROM kingsiq.squad_combinations WHERE team_id = $1) +
+       (SELECT COUNT(*)::int FROM kingsiq.matches WHERE pbks_team_id = $1 OR opponent_team_id = $1) +
+       (SELECT COUNT(*)::int FROM kingsiq.match_predictions WHERE pbks_team_id = $1 OR opponent_team_id = $1)
+       AS ref_count`,
+    [teamId]
+  );
+  return Number(counts.rows[0]?.ref_count || 0);
+}
 
 // PUT /api/cricket/settings
 router.put('/settings', async (req, res, next) => {
@@ -286,28 +326,189 @@ router.put('/settings', async (req, res, next) => {
       return res.status(400).json({ error: 'Invalid settings payload.', details: parsed.error.issues });
     }
     const d = parsed.data;
-    const entries = [];
-    if (d.theme_default) entries.push(['theme_default', { theme: d.theme_default }]);
-    if (d.primary_team_name) entries.push(['primary_team_name', { name: d.primary_team_name }]);
-    if (d.default_format) entries.push(['default_format', { format: d.default_format }]);
-    if (d.default_venue !== undefined) entries.push(['default_venue', { venue: d.default_venue }]);
+    const updatedKeys = [];
+    let updatedPrimaryTeam = null;
 
-    for (const [key, value] of entries) {
+    if (d.theme_default) {
       await query(
         `INSERT INTO kingsiq.app_settings (key, value, updated_at)
-         VALUES ($1, $2::jsonb, NOW())
+         VALUES ('theme_default', $1::jsonb, NOW())
          ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = NOW()`,
-        [key, JSON.stringify(value)]
+        [JSON.stringify({ theme: d.theme_default })]
       );
+      updatedKeys.push('theme_default');
     }
 
-    const updatedKeys = entries.map(([k]) => k);
+    if (d.default_format) {
+      await query(
+        `INSERT INTO kingsiq.app_settings (key, value, updated_at)
+         VALUES ('default_format', $1::jsonb, NOW())
+         ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = NOW()`,
+        [JSON.stringify({ format: d.default_format })]
+      );
+      updatedKeys.push('default_format');
+    }
+
+    const wantsTeamChange =
+      Boolean(d.restore_default_team) ||
+      Boolean(d.primary_team_name) ||
+      Boolean(d.primary_team_code) ||
+      Boolean(d.primary_team_short_name) ||
+      d.default_venue !== undefined;
+
+    if (wantsTeamChange) {
+      const client = await pool.connect();
+      let logoFileToDelete = null;
+      try {
+        await client.query('BEGIN');
+
+        let primary = await getPrimaryTeam(client);
+        if (!primary) {
+          await seedIplTeams(client);
+          primary = await getPrimaryTeam(client);
+        }
+
+        if (d.restore_default_team) {
+          // Check if a separate non-primary team row currently occupies code 'PBKS'
+          const conflictRes = await client.query(
+            `SELECT id FROM kingsiq.teams WHERE UPPER(code) = $1 AND id != $2`,
+            [DEFAULT_TEAM_CODE, primary.id]
+          );
+          if (conflictRes.rows.length > 0) {
+            const conflictId = conflictRes.rows[0].id;
+            const refCount = await countTeamReferences(client, conflictId);
+            if (refCount > 0) {
+              await client.query('ROLLBACK');
+              return res.status(409).json({
+                error: 'Cannot restore default code PBKS because another team with existing players or matches currently uses PBKS.',
+              });
+            }
+            await client.query(`DELETE FROM kingsiq.teams WHERE id = $1`, [conflictId]);
+          }
+
+          const resetRes = await client.query(
+            `UPDATE kingsiq.teams
+             SET code = $2, name = $3, short_name = $4, home_venue = $5, logo_url = NULL
+             WHERE id = $1
+             RETURNING *`,
+            [primary.id, DEFAULT_TEAM_CODE, DEFAULT_TEAM_NAME, DEFAULT_TEAM_SHORT_NAME, DEFAULT_TEAM_VENUE]
+          );
+          updatedPrimaryTeam = resetRes.rows[0] || null;
+
+          // Fetch old custom logo metadata to delete file after commit
+          const prevLogo = await client.query(`SELECT value FROM kingsiq.app_settings WHERE key = 'team_logo'`);
+          logoFileToDelete = prevLogo.rows[0]?.value?.stored_filename || null;
+          await client.query(`DELETE FROM kingsiq.app_settings WHERE key = 'team_logo'`);
+
+          await client.query(
+            `INSERT INTO kingsiq.app_settings (key, value, updated_at)
+             VALUES ('primary_team_name', $1::jsonb, NOW())
+             ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = NOW()`,
+            [JSON.stringify({ name: DEFAULT_TEAM_NAME })]
+          );
+          await client.query(
+            `INSERT INTO kingsiq.app_settings (key, value, updated_at)
+             VALUES ('primary_team_code', $1::jsonb, NOW())
+             ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = NOW()`,
+            [JSON.stringify({ code: DEFAULT_TEAM_CODE })]
+          );
+          await client.query(
+            `INSERT INTO kingsiq.app_settings (key, value, updated_at)
+             VALUES ('default_venue', $1::jsonb, NOW())
+             ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = NOW()`,
+            [JSON.stringify({ venue: DEFAULT_TEAM_VENUE })]
+          );
+
+          await seedIplTeams(client);
+          updatedKeys.push('restore_default_team', 'primary_team_name', 'primary_team_code', 'default_venue');
+        } else {
+          const nextName = d.primary_team_name || primary.name;
+          const nextCode = d.primary_team_code ? d.primary_team_code.toUpperCase() : primary.code;
+          const nextShortName =
+            d.primary_team_short_name ||
+            (d.primary_team_name ? d.primary_team_name.split(/\s+/)[0].slice(0, 40) : primary.short_name);
+          const nextVenue = d.default_venue !== undefined ? d.default_venue : primary.home_venue;
+
+          if (nextCode.toUpperCase() !== String(primary.code || '').toUpperCase()) {
+            const conflictRes = await client.query(
+              `SELECT id, name FROM kingsiq.teams WHERE UPPER(code) = $1 AND id != $2`,
+              [nextCode, primary.id]
+            );
+            if (conflictRes.rows.length > 0) {
+              const conflictId = conflictRes.rows[0].id;
+              const refCount = await countTeamReferences(client, conflictId);
+              if (refCount > 0) {
+                await client.query('ROLLBACK');
+                return res.status(409).json({
+                  error: `Team code '${nextCode}' is currently used by an opponent team with existing players or matches. Pick a unique code.`,
+                });
+              }
+              await client.query(`DELETE FROM kingsiq.teams WHERE id = $1`, [conflictId]);
+            }
+          }
+
+          const updRes = await client.query(
+            `UPDATE kingsiq.teams
+             SET name = $2, code = $3, short_name = $4, home_venue = $5
+             WHERE id = $1
+             RETURNING *`,
+            [primary.id, nextName, nextCode, nextShortName, nextVenue]
+          );
+          updatedPrimaryTeam = updRes.rows[0] || null;
+
+          if (d.primary_team_name) {
+            await client.query(
+              `INSERT INTO kingsiq.app_settings (key, value, updated_at)
+               VALUES ('primary_team_name', $1::jsonb, NOW())
+               ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = NOW()`,
+              [JSON.stringify({ name: nextName })]
+            );
+            updatedKeys.push('primary_team_name');
+          }
+          if (d.primary_team_code) {
+            await client.query(
+              `INSERT INTO kingsiq.app_settings (key, value, updated_at)
+               VALUES ('primary_team_code', $1::jsonb, NOW())
+               ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = NOW()`,
+              [JSON.stringify({ code: nextCode })]
+            );
+            updatedKeys.push('primary_team_code');
+          }
+          if (d.default_venue !== undefined) {
+            await client.query(
+              `INSERT INTO kingsiq.app_settings (key, value, updated_at)
+               VALUES ('default_venue', $1::jsonb, NOW())
+               ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = NOW()`,
+              [JSON.stringify({ venue: nextVenue })]
+            );
+            updatedKeys.push('default_venue');
+          }
+        }
+
+        await client.query('COMMIT');
+        if (logoFileToDelete) {
+          const prevPath = path.join(BRANDING_DIR, path.basename(logoFileToDelete));
+          if (fs.existsSync(prevPath)) fs.unlinkSync(prevPath);
+        }
+      } catch (err) {
+        await client.query('ROLLBACK').catch(() => {});
+        throw err;
+      } finally {
+        client.release();
+      }
+    }
+
     if (d.ai_mode) {
       await setAiMode(d.ai_mode, { persistEnv: true, persistDb: true });
       updatedKeys.push('ai_mode');
     }
 
-    return res.status(200).json({ updated: true, keys: updatedKeys, ai_mode: getAiMode() });
+    return res.status(200).json({
+      updated: true,
+      keys: updatedKeys,
+      ai_mode: getAiMode(),
+      ...(updatedPrimaryTeam ? { primary_team: updatedPrimaryTeam } : {}),
+    });
   } catch (err) {
     return next(err);
   }

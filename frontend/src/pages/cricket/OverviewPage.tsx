@@ -35,7 +35,7 @@ import { ExcelImportModal } from '../../components/cricket/ExcelImportModal';
 
 export const OverviewPage: React.FC = () => {
   const navigate = useNavigate();
-  const { dashboard, teams, primaryTeam, settings, loading, error, refreshAll } = useCricket();
+  const { dashboard, teams, primaryTeam, teamName, teamCode, teamLogoUrl, loading, error, refreshAll } = useCricket();
   const [importOpen, setImportOpen] = useState(false);
   const [importTab, setImportTab] = useState<'master' | 'squad' | 'stats'>('master');
 
@@ -124,17 +124,17 @@ export const OverviewPage: React.FC = () => {
           className="pointer-events-none absolute -right-4 top-1/2 -translate-y-1/2 opacity-[0.06] dark:opacity-[0.08]"
           aria-hidden="true"
         >
-          <KingsIqEmblem size={220} logoUrl={settings.logo_url} className="drop-shadow-none" />
+          <KingsIqEmblem size={220} logoUrl={teamLogoUrl} teamName={teamName} className="drop-shadow-none" />
         </div>
         <div className="relative z-10 grid gap-5 lg:grid-cols-[1fr_auto] lg:items-center">
           <div className="flex items-start gap-4">
             <div className="hidden pt-0.5 sm:block">
-              <KingsIqEmblem size={60} logoUrl={settings.logo_url} />
+              <KingsIqEmblem size={60} logoUrl={teamLogoUrl} teamName={teamName} />
             </div>
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="font-mono text-[10.5px] font-semibold uppercase tracking-[0.09em] text-brand-gold">
-                  Punjab Kings · Season Operations
+                  {teamName} · Season Operations
                 </span>
                 {primaryTeam?.home_venue && (
                   <span className="text-xs text-ink-muted">· {primaryTeam.home_venue}</span>
@@ -146,7 +146,7 @@ export const OverviewPage: React.FC = () => {
               <p className="mt-1.5 text-[13px] text-ink-secondary">
                 {summary?.total_players
                   ? `${summary.total_players} squad players loaded · ${summary.players_with_stats} with recorded statistics (${summary.stat_coverage_pct.toFixed(0)}% coverage)`
-                  : 'No PBKS squad loaded yet — import your Master Team Excel workbook to unlock full analytics.'}
+                  : `No ${teamCode} squad loaded yet — import your Master Team Excel workbook to unlock full analytics.`}
               </p>
               <div className="mt-4 flex flex-wrap items-center gap-2">
                 <Button
@@ -257,7 +257,7 @@ export const OverviewPage: React.FC = () => {
           accent="info"
         />
         <KpiCard
-          label="PBKS Win Probability"
+          label={`${teamCode} Win Probability`}
           value={latestProb !== null ? `${Number(latestProb).toFixed(1)}%` : 'No match yet'}
           subtext={
             activeMatch
@@ -292,7 +292,7 @@ export const OverviewPage: React.FC = () => {
                   <div>
                     <div className="text-xs font-medium text-ink-muted">Matchup</div>
                     <div className="mt-0.5 font-display text-[26px] font-bold leading-none text-ink">
-                      PBKS <span className="text-ink-muted">vs</span>{' '}
+                      {teamCode} <span className="text-ink-muted">vs</span>{' '}
                       {activeMatch.opponent_code || activeMatch.opponent_name || 'Opponent'}
                     </div>
                   </div>
@@ -316,6 +316,7 @@ export const OverviewPage: React.FC = () => {
                 {latestProb !== null && (
                   <WinProbSplitBar
                     pbksProb={Number(latestProb)}
+                    primaryCode={teamCode}
                     opponentCode={activeMatch.opponent_code || 'OPP'}
                     heightClass="h-3"
                   />
@@ -328,6 +329,7 @@ export const OverviewPage: React.FC = () => {
                     </div>
                     <WinProbTimelineChart
                       history={dashboard.win_prob_trend}
+                      primaryCode={teamCode}
                       opponentCode={activeMatch.opponent_code || 'OPP'}
                       height={190}
                     />
@@ -373,7 +375,7 @@ export const OverviewPage: React.FC = () => {
         <Surface className="p-5">
           <SectionHeader
             title="Squad Role Balance"
-            subtitle="Live breakdown from PBKS database"
+            subtitle={`Live breakdown from ${teamCode} database`}
           />
           <div className="mt-3">
             <RoleBreakdownChart roleCounts={summary?.role_counts || {}} height={200} showLegend={false} />
@@ -409,7 +411,7 @@ export const OverviewPage: React.FC = () => {
       <div className="grid gap-5 lg:grid-cols-3">
         <Surface className="p-5 lg:col-span-2">
           <SectionHeader
-            title="Top Rated PBKS Players"
+            title={`Top Rated ${teamCode} Players`}
             subtitle="Explainable role-specific ratings computed strictly from recorded statistics"
             action={
               <Button variant="ghost" size="sm" onClick={() => navigate('/players')}>
@@ -423,7 +425,7 @@ export const OverviewPage: React.FC = () => {
               <EmptyState
                 icon={<Upload className="h-5 w-5" />}
                 title="Player statistics not imported yet"
-                description="KINGSIQ never fabricates ratings. Import a PBKS player stats Excel sheet or enter statistics manually on any player profile to unlock leaderboards and predictions."
+                description={`KINGSIQ never fabricates ratings. Import a ${teamCode} player stats Excel sheet or enter statistics manually on any player profile to unlock leaderboards and predictions.`}
                 action={
                   <Button
                     variant="primary"

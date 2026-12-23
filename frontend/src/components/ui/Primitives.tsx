@@ -314,6 +314,7 @@ export const ProgressBar: React.FC<{
 
 export const WinProbSplitBar: React.FC<{
   pbksProb: number;
+  primaryCode?: string;
   opponentCode?: string;
   opponentProb?: number;
   heightClass?: string;
@@ -322,6 +323,7 @@ export const WinProbSplitBar: React.FC<{
   eqLabel?: string;
 }> = ({
   pbksProb,
+  primaryCode = 'PBKS',
   opponentCode = 'OPP',
   opponentProb,
   heightClass = 'h-2.5',
@@ -339,7 +341,9 @@ export const WinProbSplitBar: React.FC<{
     <div className="w-full">
       {showLabels && (
         <div className="mb-1.5 flex items-baseline justify-between gap-2 font-mono text-[11.5px] font-semibold tabular-nums">
-          <span className="text-brand-crimson">PBKS {p.toFixed(1)}%</span>
+          <span className="text-brand-crimson">
+            {primaryCode} {p.toFixed(1)}%
+          </span>
           {showEqMarker && (
             <span className="text-[10px] font-medium uppercase tracking-[0.06em] text-ink-muted">
               {eqLabel}

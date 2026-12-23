@@ -28,7 +28,7 @@ import type {
 } from '../../types/cricket';
 
 export const SquadBuilderPage: React.FC = () => {
-  const { primaryTeam, refreshAll } = useCricket();
+  const { primaryTeam, teamCode, refreshAll } = useCricket();
   const { pushToast } = useApp();
 
   const [players, setPlayers] = useState<CricketPlayer[]>([]);
@@ -36,7 +36,7 @@ export const SquadBuilderPage: React.FC = () => {
   const [roleFilter, setRoleFilter] = useState('All');
 
   const [squadId, setSquadId] = useState<string | null>(null);
-  const [squadName, setSquadName] = useState('PBKS First-Choice XI');
+  const [squadName, setSquadName] = useState(`${teamCode} First-Choice XI`);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [impactIds, setImpactIds] = useState<string[]>([]);
   const [captainId, setCaptainId] = useState<string | null>(null);
@@ -179,7 +179,7 @@ export const SquadBuilderPage: React.FC = () => {
   return (
     <div className="space-y-5">
       <SectionHeader
-        title="PBKS Playing XI & Squad Builder"
+        title={`${teamCode} Playing XI & Squad Builder`}
         subtitle="Assemble your Playing XI + Impact Subs with live balance validation"
         action={
           <>
@@ -192,7 +192,7 @@ export const SquadBuilderPage: React.FC = () => {
               size="sm"
               onClick={() => {
                 setSquadId(null);
-                setSquadName('New PBKS Combination');
+                setSquadName(`New ${teamCode} Combination`);
                 setSelectedIds([]);
                 setImpactIds([]);
               }}
@@ -510,7 +510,7 @@ export const SquadBuilderPage: React.FC = () => {
       <Modal
         open={loadOpen}
         onClose={() => setLoadOpen(false)}
-        title="Saved PBKS Playing XIs"
+        title={`Saved ${teamCode} Playing XIs`}
         maxWidthClass="max-w-xl"
       >
         {savedSquads.length === 0 ? (

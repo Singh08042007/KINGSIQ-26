@@ -474,14 +474,15 @@ export const BattingBowlingContributionChart: React.FC<{
 /* 9. Team Comparison Dual Radar + Diverging Horizontal Bar */
 export const TeamComparisonRadar: React.FC<{
   axes: Array<{ axis: string; pbks: number | null; opponent: number | null }>;
+  primaryCode?: string;
   opponentCode?: string;
   height?: number;
-}> = ({ axes, opponentCode = 'OPP', height = 320 }) => {
+}> = ({ axes, primaryCode = 'PBKS', opponentCode = 'OPP', height = 320 }) => {
   const { chartTokens } = useTheme();
   const tooltip = useTooltipStyle();
   const data = axes.map((a) => ({
     axis: a.axis,
-    PBKS: a.pbks ?? 0,
+    [primaryCode]: a.pbks ?? 0,
     [opponentCode]: a.opponent ?? 0,
   }));
   return (
@@ -491,8 +492,8 @@ export const TeamComparisonRadar: React.FC<{
         <PolarAngleAxis dataKey="axis" tick={{ fill: chartTokens.textSecondary, fontSize: 10.5 }} />
         <PolarRadiusAxis domain={[0, 100]} tick={{ fill: chartTokens.tick, fontSize: 10 }} stroke={chartTokens.grid} />
         <Radar
-          name="PBKS"
-          dataKey="PBKS"
+          name={primaryCode}
+          dataKey={primaryCode}
           stroke={chartTokens.crimson}
           fill={chartTokens.crimson}
           fillOpacity={0.22}
@@ -515,8 +516,9 @@ export const TeamComparisonRadar: React.FC<{
 
 export const FactorDivergingChart: React.FC<{
   data: Array<{ label: string; value: number; detail?: string }>;
+  primaryCode?: string;
   height?: number;
-}> = ({ data, height = 280 }) => {
+}> = ({ data, primaryCode = 'PBKS', height = 280 }) => {
   const { chartTokens } = useTheme();
   const tooltip = useTooltipStyle();
   if (!data.length) {
@@ -540,7 +542,7 @@ export const FactorDivergingChart: React.FC<{
         />
         <ReferenceLine x={0} stroke={chartTokens.axis} />
         <Tooltip {...tooltip} />
-        <Bar dataKey="value" name="Impact (% PBKS)" radius={[4, 4, 4, 4]} maxBarSize={20}>
+        <Bar dataKey="value" name={`Impact (% ${primaryCode})`} radius={[4, 4, 4, 4]} maxBarSize={20}>
           {data.map((d, i) => (
             <Cell
               key={`${d.label}-${i}`}
@@ -556,9 +558,10 @@ export const FactorDivergingChart: React.FC<{
 /* 10. Win-Probability Timeline Chart */
 export const WinProbTimelineChart: React.FC<{
   history: PredictionHistoryPoint[];
+  primaryCode?: string;
   opponentCode?: string;
   height?: number;
-}> = ({ history, opponentCode = 'OPP', height = 260 }) => {
+}> = ({ history, primaryCode = 'PBKS', opponentCode = 'OPP', height = 260 }) => {
   const { chartTokens } = useTheme();
   const tooltip = useTooltipStyle();
   if (!history.length) {
@@ -593,7 +596,7 @@ export const WinProbTimelineChart: React.FC<{
         <Area
           type="monotone"
           dataKey="pbks"
-          name="PBKS Win %"
+          name={`${primaryCode} Win %`}
           stroke={chartTokens.crimson}
           strokeWidth={2.4}
           fill="url(#pbksProbFill)"
@@ -645,9 +648,10 @@ export const RunRateComparisonChart: React.FC<{
 /* 12. Worm Chart (Cumulative Run Progression) */
 export const WormChart: React.FC<{
   data: NonNullable<MatchAnalyticsData['run_progression']>;
+  primaryCode?: string;
   opponentCode?: string;
   height?: number;
-}> = ({ data, opponentCode = 'OPP', height = 240 }) => {
+}> = ({ data, primaryCode = 'PBKS', opponentCode = 'OPP', height = 240 }) => {
   const { chartTokens } = useTheme();
   const tooltip = useTooltipStyle();
   if (!data.length) {
@@ -672,7 +676,7 @@ export const WormChart: React.FC<{
         <Legend wrapperStyle={{ fontSize: 12 }} />
         {hasSplit ? (
           <>
-            <Line type="monotone" dataKey="pbks_runs" name="PBKS" stroke={chartTokens.crimson} strokeWidth={2.4} connectNulls />
+            <Line type="monotone" dataKey="pbks_runs" name={primaryCode} stroke={chartTokens.crimson} strokeWidth={2.4} connectNulls />
             <Line type="monotone" dataKey="opponent_runs" name={opponentCode} stroke={chartTokens.info} strokeWidth={2.2} connectNulls />
           </>
         ) : (

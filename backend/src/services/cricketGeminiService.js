@@ -3,13 +3,15 @@
 const { env } = require('../config/env');
 const { generateContentWithFailover } = require('./geminiClient');
 
-const CRICKET_SYSTEM_PROMPT = `You are KINGSIQ Cricket Analyst, the official tactical intelligence assistant for Punjab Kings (PBKS).
+function buildCricketSystemPrompt(teamName = 'Punjab Kings', teamCode = 'PBKS') {
+  return `You are KINGSIQ Cricket Analyst, the official tactical intelligence assistant for ${teamName} (${teamCode}).
 Strict Integrity Rules (NON-NEGOTIABLE):
 1. Ground EVERY player rating, statistic, strike rate, economy, H2H record, score, run rate, and win probability STRICTLY in the provided JSON context.
 2. NEVER invent, guess, or fabricate player statistics, past IPL seasons, or head-to-head records that are not inside the provided JSON.
 3. If a player has data_status="unavailable" or missing stats, explicitly state that their statistical data has not been imported yet.
 4. Distinguish clearly between recorded statistics, calculated metrics, and model probability estimates (and note when predictions are preliminary).
 5. Answer crisply with tactical cricket clarity using concise Markdown bullet points. No emojis or fluff.`;
+}
 
 function classifyError(err) {
   const msg = String(err?.message || '');
@@ -29,11 +31,11 @@ function classifyError(err) {
   return 'Gemini AI could not be reached. Displaying verified KINGSIQ cricket intelligence summary instead.';
 }
 
-async function callGemini(prompt, { temperature = 0.2 } = {}) {
+async function callGemini(prompt, { temperature = 0.2, teamName = 'Punjab Kings', teamCode = 'PBKS' } = {}) {
   const res = await generateContentWithFailover({
     contents: prompt,
     config: {
-      systemInstruction: CRICKET_SYSTEM_PROMPT,
+      systemInstruction: buildCricketSystemPrompt(teamName, teamCode),
       temperature,
     },
     label: 'CricketGemini',
@@ -45,6 +47,7 @@ async function callGemini(prompt, { temperature = 0.2 } = {}) {
 }
 
 function buildDeterministicCricketAnswer(question, context = {}) {
+  const primaryCode = context.primary_team?.code || context.active_match?.primary_team_code || 'PBKS';
   const lines = [
     `### KINGSIQ Cricket Intelligence (Deterministic Fallback)`,
     ``,
@@ -55,7 +58,7 @@ function buildDeterministicCricketAnswer(question, context = {}) {
   if (squad) {
     lines.push(
       ``,
-      `#### PBKS Squad Snapshot`,
+      `#### ${primaryCode} Squad Snapshot`,
       `- Total players: **${squad.total_players}** (${squad.stats_coverage_pct ?? 0}% with recorded stats)`,
       `- Role split: Batters **${squad.by_role?.Batter ?? 0}**, Wicket-Keepers **${squad.by_role?.['Wicket-Keeper'] ?? 0}**, All-Rounders **${squad.by_role?.['All-Rounder'] ?? 0}**, Bowlers **${squad.by_role?.Bowler ?? 0}**`
     );
@@ -78,6 +81,7 @@ function buildDeterministicCricketAnswer(question, context = {}) {
 
   if (context.active_match) {
     const m = context.active_match;
+    const matchPrimaryCode = m.primary_team_code || primaryCode;
     lines.push(
       ``,
       `#### Active Match Context: ${m.name}`,
@@ -88,7 +92,7 @@ function buildDeterministicCricketAnswer(question, context = {}) {
     }
     if (m.pbks_win_prob !== null && m.pbks_win_prob !== undefined) {
       lines.push(
-        `- Win probability: PBKS **${m.pbks_win_prob}%** vs ${m.opponent_code || 'Opponent'} **${m.opponent_win_prob}%**${m.momentum ? ` (${m.momentum})` : ''}`
+        `- Win probability: ${matchPrimaryCode} **${m.pbks_win_prob}%** vs ${m.opponent_code || 'Opponent'} **${m.opponent_win_prob}%**${m.momentum ? ` (${m.momentum})` : ''}`
       );
     }
     if (Array.isArray(m.key_factors) && m.key_factors.length > 0) {
@@ -101,7 +105,7 @@ function buildDeterministicCricketAnswer(question, context = {}) {
     lines.push(
       ``,
       `#### Latest Win Probability Prediction`,
-      `- PBKS **${lp.pbks_win_prob}%** vs Opponent **${lp.opponent_win_prob}%** (Model: \`${lp.model_version}\`${lp.is_preliminary ? ', preliminary estimate' : ''}, Coverage: ${lp.data_coverage_pct ?? 0}%)`
+      `- ${primaryCode} **${lp.pbks_win_prob}%** vs Opponent **${lp.opponent_win_prob}%** (Model: \`${lp.model_version}\`${lp.is_preliminary ? ', preliminary estimate' : ''}, Coverage: ${lp.data_coverage_pct ?? 0}%)`
     );
   }
 
@@ -109,6 +113,8 @@ function buildDeterministicCricketAnswer(question, context = {}) {
 }
 
 async function askCricketAnalyst({ question, context = {} }) {
+  const teamName = context.primary_team?.name || 'Punjab Kings';
+  const teamCode = context.primary_team?.code || 'PBKS';
   const prompt = [
     `User Question: ${question}`,
     ``,
@@ -118,7 +124,7 @@ async function askCricketAnalyst({ question, context = {} }) {
     `Provide a sharp, concise cricket analytics response strictly grounded in the JSON above.`,
   ].join('\n');
 
-  const res = await callGemini(prompt, { temperature: 0.2 });
+  const res = await callGemini(prompt, { temperature: 0.2, teamName, teamCode });
   if (!res.ok) {
     return {
       available: false,
@@ -139,6 +145,8 @@ async function askCricketAnalyst({ question, context = {} }) {
 }
 
 async function explainCricketMatch({ matchContext = {} }) {
+  const teamName = matchContext.primary_team_name || 'Punjab Kings';
+  const teamCode = matchContext.primary_team_code || 'PBKS';
   const prompt = [
     `Explain the current state, momentum, win probability drivers, and tactical next moves for this match.`,
     `Structure cleanly with: **Match State**, **Why the Probability Stands Here**, **Key Risks**, and **Tactical Recommendations**.`,
@@ -147,13 +155,14 @@ async function explainCricketMatch({ matchContext = {} }) {
     JSON.stringify(matchContext, null, 2),
   ].join('\n');
 
-  const res = await callGemini(prompt, { temperature: 0.25 });
+  const res = await callGemini(prompt, { temperature: 0.25, teamName, teamCode });
   if (!res.ok) {
     return {
       available: false,
       fallback: true,
       model: env.GEMINI_MODEL,
       explanation: buildDeterministicCricketAnswer('Explain the current match situation and win probability.', {
+        primary_team: { name: teamName, code: teamCode },
         active_match: matchContext,
       }),
       grounded_facts: matchContext,
@@ -169,11 +178,11 @@ async function explainCricketMatch({ matchContext = {} }) {
   };
 }
 
-async function callGeminiJson(prompt, { temperature = 0.25 } = {}) {
+async function callGeminiJson(prompt, { temperature = 0.25, teamName = 'Punjab Kings', teamCode = 'PBKS' } = {}) {
   const res = await generateContentWithFailover({
     contents: prompt,
     config: {
-      systemInstruction: `${CRICKET_SYSTEM_PROMPT}\nRespond ONLY with valid JSON matching the requested schema. Do not wrap in prose.`,
+      systemInstruction: `${buildCricketSystemPrompt(teamName, teamCode)}\nRespond ONLY with valid JSON matching the requested schema. Do not wrap in prose.`,
       temperature,
       responseMimeType: 'application/json',
     },
@@ -341,8 +350,10 @@ async function generateDeepPreMatchAnalysis({
     python_key_matchups: comparison?.key_matchups || [],
   };
 
+  const primaryCode = pbksTeam?.code || 'PBKS';
+  const primaryName = pbksTeam?.name || 'Punjab Kings';
   const prompt = [
-    `Perform a DEEP pre-match tactical intelligence report for ${pbksTeam?.name || 'Punjab Kings'} vs ${opponentTeam?.name || 'Opponent'}.`,
+    `Perform a DEEP pre-match tactical intelligence report for ${primaryName} (${primaryCode}) vs ${opponentTeam?.name || 'Opponent'} (${opponentTeam?.code || 'OPP'}).`,
     `Analyze the ACTUAL uploaded players, roles, batting/bowling styles, stats (including extra_metrics if present), 10-axis comparison, pitch/venue/dew/toss conditions, and the Python win probability.`,
     `Cite specific player names and exact uploaded numbers wherever stats exist. NEVER invent numbers for players with has_stats=false.`,
     `Return ONLY valid JSON with these exact keys:`,
@@ -353,10 +364,10 @@ async function generateDeepPreMatchAnalysis({
     `  "bowling_battle": "Deep comparison of both teams' bowling units citing pace/spin/economy/wickets",`,
     `  "phase_breakdown": { "powerplay": "...", "middle_overs": "...", "death_overs": "..." },`,
     `  "pitch_and_toss_impact": "How the venue, pitch type, dew, and toss shape the match",`,
-    `  "key_player_matchups": [{ "pbks_player": "name", "opponent_player": "name", "phase": "Powerplay|Middle|Death", "edge": "PBKS|Opponent|Even", "analysis": "concrete tactical insight" }],`,
-    `  "pbks_winning_blueprint": ["3-5 concrete actionable tactical steps for PBKS"],`,
+    `  "key_player_matchups": [{ "pbks_player": "name", "opponent_player": "name", "phase": "Powerplay|Middle|Death", "edge": "${primaryCode}|Opponent|Even", "analysis": "concrete tactical insight" }],`,
+    `  "pbks_winning_blueprint": ["3-5 concrete actionable tactical steps for ${primaryCode}"],`,
     `  "opponent_threats": ["2-4 biggest threats from the uploaded opponent squad"],`,
-    `  "pbks_risks": ["2-4 vulnerabilities or tactical risks for PBKS"],`,
+    `  "pbks_risks": ["2-4 vulnerabilities or tactical risks for ${primaryCode}"],`,
     `  "recommended_xi_notes": ["2-3 notes on selection, balance, or missing role/stat data"],`,
     `  "data_coverage_note": "Honest assessment of statistical coverage and whether this is preliminary or stat-backed"`,
     `}`,
@@ -365,7 +376,7 @@ async function generateDeepPreMatchAnalysis({
     JSON.stringify(dossier),
   ].join('\n');
 
-  const res = await callGeminiJson(prompt, { temperature: 0.25 });
+  const res = await callGeminiJson(prompt, { temperature: 0.25, teamName: primaryName, teamCode: primaryCode });
   if (!res.ok) {
     return {
       available: false,
@@ -486,18 +497,20 @@ async function generateDeepLiveMatchAnalysis({
     })),
   };
 
+  const primaryCode = pbTeamCode(pbksTeam);
+  const primaryName = pbksTeam?.name || 'Punjab Kings';
   const prompt = [
-    `Perform a DEEP live tactical match analysis for ${match?.name || 'PBKS Match'} (${pbTeamCode(pbksTeam)} vs ${opponentTeam?.code || 'OPP'}).`,
+    `Perform a DEEP live tactical match analysis for ${match?.name || `${primaryCode} Match`} (${primaryCode} vs ${opponentTeam?.code || 'OPP'}).`,
     `Combine the live scoreboard, recent deliveries, momentum swings, over-by-over scoring, and BOTH teams' uploaded Excel player stats.`,
     `Cite exact player names, scores, run rates, probabilities, and stats ONLY from the JSON. Never invent numbers.`,
     `Return ONLY valid JSON with these exact keys:`,
     `{`,
     `  "live_verdict": "Sharp 2-sentence live read of the match and win probability",`,
-    `  "probability_shift_analysis": "Explain why PBKS/Opponent win probability stands here and what shifted momentum",`,
+    `  "probability_shift_analysis": "Explain why ${primaryCode}/Opponent win probability stands here and what shifted momentum",`,
     `  "next_over_strategy": "Specific bowling/batting tactical call for the next 1-2 overs citing real players",`,
     `  "current_battle_breakdown": "Key batter vs bowler/phase battle right now",`,
     `  "turning_points": ["Key overs, wickets, or boundary surges recorded so far"],`,
-    `  "pbks_winning_path": ["2-4 concrete steps PBKS must execute right now to win"],`,
+    `  "pbks_winning_path": ["2-4 concrete steps ${primaryCode} must execute right now to win"],`,
     `  "danger_signals": ["2-4 risks or opponent threats to watch"],`,
     `  "data_coverage_note": "Honest note on squad/stat coverage for both teams"`,
     `}`,
@@ -506,7 +519,7 @@ async function generateDeepLiveMatchAnalysis({
     JSON.stringify(dossier),
   ].join('\n');
 
-  const res = await callGeminiJson(prompt, { temperature: 0.25 });
+  const res = await callGeminiJson(prompt, { temperature: 0.25, teamName: primaryName, teamCode: primaryCode });
   if (!res.ok) {
     return {
       available: false,

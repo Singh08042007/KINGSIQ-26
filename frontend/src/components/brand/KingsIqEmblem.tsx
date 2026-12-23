@@ -3,19 +3,21 @@ import React, { useEffect, useState } from 'react';
 interface KingsIqEmblemProps {
   size?: number;
   logoUrl?: string | null;
+  teamName?: string;
   className?: string;
 }
 
 const DEFAULT_PBKS_CREST = '/pbks-logo.png';
 
 /**
- * Renders the official Punjab Kings shield crest cleanly without extra boxed framing.
+ * Renders the active team's shield crest cleanly without extra boxed framing.
  * Supports an optional custom uploaded team logo override, falling back to the bundled
  * official PBKS shield PNG (and finally a geometric vector shield only if image load fails).
  */
 export const KingsIqEmblem: React.FC<KingsIqEmblemProps> = ({
   size = 32,
   logoUrl,
+  teamName = 'Punjab Kings',
   className = '',
 }) => {
   const [src, setSrc] = useState<string>(logoUrl || DEFAULT_PBKS_CREST);
@@ -30,7 +32,7 @@ export const KingsIqEmblem: React.FC<KingsIqEmblemProps> = ({
     return (
       <img
         src={src}
-        alt="Punjab Kings Official Crest"
+        alt={`${teamName} Crest`}
         width={size}
         height={size}
         style={{ width: size, height: size }}

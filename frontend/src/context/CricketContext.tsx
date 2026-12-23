@@ -20,6 +20,9 @@ export interface NotificationItem {
 interface CricketContextValue {
   teams: CricketTeam[];
   primaryTeam: CricketTeam | null;
+  teamName: string;
+  teamCode: string;
+  teamLogoUrl: string | null;
   dashboard: CricketDashboardData | null;
   settings: CricketSettings;
   aiMode: AiMode;
@@ -157,11 +160,37 @@ export const CricketProvider: React.FC<{ children: React.ReactNode }> = ({ child
   }, [refreshAll]);
 
   const primaryTeam = useMemo<CricketTeam | null>(() => {
-    const fromTeams = teams.find((t) => t.is_primary || t.code === 'PBKS');
-    if (fromTeams) return fromTeams;
+    const flagged = teams.find((t) => t.is_primary);
+    if (flagged) return flagged;
     if (dashboard?.primary_team) return dashboard.primary_team;
+    const byDefaultCode = teams.find((t) => t.code === 'PBKS');
+    if (byDefaultCode) return byDefaultCode;
     return teams[0] || null;
   }, [dashboard, teams]);
+
+  const teamName = useMemo<string>(
+    () => primaryTeam?.name || settings.primary_team_name || 'Punjab Kings',
+    [primaryTeam?.name, settings.primary_team_name],
+  );
+
+  const teamCode = useMemo<string>(
+    () => primaryTeam?.code || settings.primary_team_code || 'PBKS',
+    [primaryTeam?.code, settings.primary_team_code],
+  );
+
+  const teamLogoUrl = useMemo<string | null>(
+    () => settings.logo_url || primaryTeam?.logo_url || null,
+    [settings.logo_url, primaryTeam?.logo_url],
+  );
+
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    document.title = `KINGSIQ — ${teamName} Cricket Intelligence & Match Analytics`;
+    const iconLink = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
+    if (iconLink) {
+      iconLink.href = teamLogoUrl || '/pbks-logo.png';
+    }
+  }, [teamName, teamLogoUrl]);
 
   const notifications = useMemo<NotificationItem[]>(() => {
     const items: NotificationItem[] = [];
@@ -172,7 +201,7 @@ export const CricketProvider: React.FC<{ children: React.ReactNode }> = ({ child
         items.push({
           id: 'missing-stats',
           tone: 'warning',
-          title: `${missing} PBKS player${missing === 1 ? '' : 's'} missing stats`,
+          title: `${missing} ${teamCode} player${missing === 1 ? '' : 's'} missing stats`,
           detail: `Current stat coverage is ${summary.stat_coverage_pct.toFixed(0)}%. Import an Excel stats sheet or add stats manually.`,
           href: '/squad',
         });
@@ -223,12 +252,15 @@ export const CricketProvider: React.FC<{ children: React.ReactNode }> = ({ child
       });
     }
     return items;
-  }, [dashboard, health, isAiEnabled]);
+  }, [dashboard, health, isAiEnabled, teamCode]);
 
   const value = useMemo<CricketContextValue>(
     () => ({
       teams,
       primaryTeam,
+      teamName,
+      teamCode,
+      teamLogoUrl,
       dashboard,
       settings,
       aiMode,
@@ -247,6 +279,9 @@ export const CricketProvider: React.FC<{ children: React.ReactNode }> = ({ child
     [
       teams,
       primaryTeam,
+      teamName,
+      teamCode,
+      teamLogoUrl,
       dashboard,
       settings,
       aiMode,

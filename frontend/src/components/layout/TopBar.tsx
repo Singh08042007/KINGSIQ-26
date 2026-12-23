@@ -47,7 +47,7 @@ export const TopBar: React.FC = () => {
   const navigate = useNavigate();
   const { setMobileNavOpen } = useApp();
   const { isDark, toggleTheme } = useTheme();
-  const { dashboard, settings, notifications, isAiEnabled, aiModeBusy, setAiMode } = useCricket();
+  const { dashboard, teamName, teamCode, teamLogoUrl, notifications, isAiEnabled, aiModeBusy, setAiMode } = useCricket();
 
   const [query, setQuery] = useState('');
   const [searchOpen, setSearchOpen] = useState(false);
@@ -138,7 +138,7 @@ export const TopBar: React.FC = () => {
         </button>
 
         <div className="flex items-center gap-2 lg:hidden">
-          <KingsIqEmblem size={24} logoUrl={settings.logo_url} />
+          <KingsIqEmblem size={24} logoUrl={teamLogoUrl} teamName={teamName} />
         </div>
 
         <h1 className="truncate font-display text-[21px] font-bold leading-none text-ink">
@@ -148,9 +148,9 @@ export const TopBar: React.FC = () => {
         <div className="hidden h-5 w-px bg-border-subtle sm:block" aria-hidden="true" />
 
         <div className="hidden items-center gap-1.5 rounded-[7px] border border-brand-crimson-border bg-brand-crimson-soft px-2.5 py-1 text-[11px] font-semibold text-ink sm:inline-flex">
-          <KingsIqEmblem size={18} logoUrl={settings.logo_url} />
-          <span className="font-mono text-brand-crimson">PBKS</span>
-          <span className="text-ink-secondary">Punjab Kings</span>
+          <KingsIqEmblem size={18} logoUrl={teamLogoUrl} teamName={teamName} />
+          <span className="font-mono text-brand-crimson">{teamCode}</span>
+          <span className="max-w-[160px] truncate text-ink-secondary">{teamName}</span>
         </div>
 
         {/* Active / Live Match Pill */}
@@ -169,7 +169,9 @@ export const TopBar: React.FC = () => {
               }`}
             />
             <span className="font-semibold">
-              {activeMatch.opponent_code ? `PBKS vs ${activeMatch.opponent_code}` : activeMatch.name}
+              {activeMatch.opponent_code
+                ? `${activeMatch.pbks_code || teamCode} vs ${activeMatch.opponent_code}`
+                : activeMatch.name}
             </span>
             {activeInn && (
               <span className="font-mono tabular-nums text-ink-secondary">

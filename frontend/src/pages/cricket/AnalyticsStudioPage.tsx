@@ -41,7 +41,7 @@ const STARTER_PROMPTS = [
 
 export const AnalyticsStudioPage: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
-  const { primaryTeam, dashboard, isAiEnabled } = useCricket();
+  const { primaryTeam, teamName, teamCode, dashboard, isAiEnabled } = useCricket();
 
   const initialTab = searchParams.get('tab') || 'cricket';
   const [tab, setTab] = useState<'cricket' | 'ai' | 'excel'>(
@@ -298,7 +298,7 @@ export const AnalyticsStudioPage: React.FC = () => {
               <div className="flex h-full flex-col items-center justify-center text-center">
                 <Sparkles className="h-7 w-7 text-brand-crimson" />
                 <h3 className="mt-3 font-display text-xl font-bold text-ink">
-                  Ask anything about Punjab Kings
+                  Ask anything about {teamName}
                 </h3>
                 <p className="mt-1 max-w-md text-xs text-ink-secondary">
                   Responses cite recorded stats, ratings, and live probability factors directly — zero hallucinated records.
@@ -353,7 +353,7 @@ export const AnalyticsStudioPage: React.FC = () => {
               type="text"
               value={question}
               onChange={(e) => setQuestion(e.target.value)}
-              placeholder="Ask about PBKS form, Playing XI balance, opponent matchups, or win probability..."
+              placeholder={`Ask about ${teamCode} form, Playing XI balance, opponent matchups, or win probability...`}
               className="h-10 flex-1 rounded-[8px] px-3.5 text-sm"
             />
             <Button type="submit" variant="primary" size="lg" disabled={aiBusy || !question.trim()}>
