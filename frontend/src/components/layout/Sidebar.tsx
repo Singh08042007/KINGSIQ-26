@@ -3,6 +3,7 @@ import { NavLink, useLocation } from 'react-router-dom';
 import {
   Activity,
   BarChart3,
+  BookOpen,
   ChevronLeft,
   ChevronRight,
   ClipboardList,
@@ -37,6 +38,7 @@ const NAV_GROUPS = [
       { to: '/predictions', label: 'Match Predictions', icon: Target, end: false },
       { to: '/analytics', label: 'Analytics Studio', icon: BarChart3, end: false },
       { to: '/reports', label: 'Reports', icon: FileBarChart2, end: false },
+      { to: '/how-to-use', label: 'How to Use', icon: BookOpen, end: false },
       { to: '/settings', label: 'Settings', icon: Settings, end: false },
     ],
   },

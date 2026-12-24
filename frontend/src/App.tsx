@@ -14,6 +14,7 @@ import { MatchPredictionsPage } from './pages/cricket/MatchPredictionsPage';
 import { AnalyticsStudioPage } from './pages/cricket/AnalyticsStudioPage';
 import { CricketReportsPage } from './pages/cricket/CricketReportsPage';
 import { SettingsPage } from './pages/cricket/SettingsPage';
+import { HowToUsePage } from './pages/cricket/HowToUsePage';
 import { DataImportPage } from './pages/DataImportPage';
 import { AnalysisWorkspacePage } from './pages/AnalysisWorkspacePage';
 import { VisualizationStudioPage } from './pages/VisualizationStudioPage';
@@ -38,6 +39,7 @@ export const App: React.FC = () => {
                 <Route path="/analytics" element={<AnalyticsStudioPage />} />
                 <Route path="/reports" element={<CricketReportsPage />} />
                 <Route path="/settings" element={<SettingsPage />} />
+                <Route path="/how-to-use" element={<HowToUsePage />} />
 
                 {/* Preserved legacy Excel BI deep links */}
                 <Route path="/import" element={<DataImportPage />} />

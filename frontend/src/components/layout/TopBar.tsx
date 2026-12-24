@@ -38,6 +38,7 @@ function pageTitle(pathname: string): string {
     return 'Analytics Studio';
   }
   if (pathname.startsWith('/reports')) return 'Reports';
+  if (pathname.startsWith('/how-to-use')) return 'How to Use';
   if (pathname.startsWith('/settings')) return 'Settings';
   return 'KINGSIQ';
 }

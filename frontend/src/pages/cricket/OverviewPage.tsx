@@ -3,9 +3,12 @@ import { useNavigate } from 'react-router-dom';
 import {
   Activity,
   ArrowRight,
+  BookOpen,
   ClipboardList,
   Database,
+  ExternalLink,
   Play,
+  PlayCircle,
   Send,
   Sparkles,
   Upload,
@@ -527,7 +530,7 @@ export const OverviewPage: React.FC = () => {
             <div className="mt-3 space-y-1.5">
               {!aiReply ? (
                 [
-                  'Summarize the current PBKS squad composition',
+                  `Summarize the current ${teamCode} squad composition`,
                   'Which roles need statistical coverage?',
                   'Who is available for the Playing XI?',
                 ].map((prompt) => (
@@ -572,6 +575,96 @@ export const OverviewPage: React.FC = () => {
           </div>
         </Surface>
       </div>
+
+      {/* How to Use KINGSIQ — Video Walkthrough Section */}
+      <Surface className="p-5 lg:p-6">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2.5">
+            <span className="flex h-8 w-8 items-center justify-center rounded-[7px] border border-brand-crimson-border bg-brand-crimson-soft text-brand-crimson">
+              <PlayCircle className="h-4 w-4" />
+            </span>
+            <div>
+              <h2 className="font-display text-xl font-bold leading-none text-ink">
+                How to Use KINGSIQ
+              </h2>
+              <p className="mt-0.5 text-xs text-ink-secondary">
+                Watch the quick walkthrough video to get started in minutes
+              </p>
+            </div>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <a
+              href="https://youtu.be/0Hd-6dG-z0k"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex h-8 items-center gap-1.5 rounded-[6px] border border-border-strong bg-elevated px-3 text-xs font-medium text-ink transition-control hover:border-brand-crimson hover:text-brand-crimson"
+            >
+              <ExternalLink className="h-3.5 w-3.5" />
+              Watch on YouTube
+            </a>
+            <Button variant="secondary" size="sm" onClick={() => navigate('/how-to-use')}>
+              <BookOpen className="h-3.5 w-3.5" />
+              Open Full Guide
+            </Button>
+          </div>
+        </div>
+
+        <div className="grid items-center gap-5 lg:grid-cols-12">
+          <div className="lg:col-span-7">
+            <div className="relative aspect-video w-full overflow-hidden rounded-[10px] border border-border-strong bg-black shadow-elevated">
+              <iframe
+                className="h-full w-full"
+                src="https://www.youtube.com/embed/0Hd-6dG-z0k?si=XSxMFByJ9Uhb3HUA"
+                title="YouTube video player"
+                frameBorder={0}
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                referrerPolicy="strict-origin-when-cross-origin"
+                allowFullScreen
+              />
+            </div>
+          </div>
+
+          <div className="space-y-3 lg:col-span-5">
+            {[
+              {
+                num: '01',
+                title: 'Configure Team & Credentials',
+                desc: `Set your team name/logo, pick With AI or Without AI mode, and save your Gemini API key in Settings.`,
+              },
+              {
+                num: '02',
+                title: 'Upload Master Excel Workbook',
+                desc: `Download the blank template and upload real data for ${teamCode} and any opponent franchise.`,
+              },
+              {
+                num: '03',
+                title: 'Build XI & Compare Opponents',
+                desc: 'Assemble Playing XIs, check balance scores, and run 10-axis radar comparisons.',
+              },
+              {
+                num: '04',
+                title: 'Predict & Track Live Matches',
+                desc: 'Calculate win probability with 90% CIs, score live matches, and export PDF/XLSX/CSV reports.',
+              },
+            ].map((item) => (
+              <div
+                key={item.num}
+                className="flex items-start gap-3 rounded-[8px] border border-border-subtle bg-elevated px-3.5 py-2.5"
+              >
+                <span className="mt-0.5 font-mono text-xs font-bold text-brand-crimson">
+                  {item.num}
+                </span>
+                <div>
+                  <div className="text-xs font-semibold text-ink">{item.title}</div>
+                  <p className="mt-0.5 text-[11.5px] leading-relaxed text-ink-secondary">
+                    {item.desc}
+                  </p>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </Surface>
 
       <ExcelImportModal
         open={importOpen}

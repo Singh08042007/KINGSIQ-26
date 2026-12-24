@@ -4,6 +4,8 @@
 
 Every cricket metric, role-specific player rating, squad balance score, pre-match probability (with seeded Monte Carlo 90% confidence intervals), live DLS-inspired win probability, Worm/Manhattan chart, and binary export (`.pdf`, `.xlsx`, `.csv`) is computed by the Python analytics microservice, persisted in an isolated PostgreSQL `kingsiq` schema, and optionally enhanced with strictly grounded **Gemini AI** tactical narratives.
 
+> **Video Walkthrough:** Watch the complete step-by-step guide on YouTube: [How to Use KINGSIQ](https://youtu.be/0Hd-6dG-z0k) (also embedded directly inside the app under **How to Use** and on the **Overview** dashboard).
+
 ---
 
 ## Operating Modes: With AI vs Without AI
