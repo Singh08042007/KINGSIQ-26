@@ -206,14 +206,17 @@ export const PlayerRadarChart: React.FC<{
     const row: Record<string, string | number> = { axis: axisLabel };
     series.forEach((s, si) => {
       const pt = s.points[idx];
-      row[`s${si}`] = pt ? Number(pt.score) || 0 : 0;
+      const rawScore = pt ? Number(pt.score) : 0;
+      row[`s${si}`] = Number.isFinite(rawScore) ? Math.max(0, Math.min(100, rawScore)) : 0;
     });
     return row;
   });
 
+  const radarKey = `${series.map((s) => s.name).join('|')}-${axes.length}`;
+
   return (
     <ResponsiveContainer width="100%" height={height}>
-      <RadarChart data={data} outerRadius="72%">
+      <RadarChart key={radarKey} data={data} cx="50%" cy="50%" outerRadius="72%">
         <PolarGrid stroke={chartTokens.grid} />
         <PolarAngleAxis
           dataKey="axis"
@@ -236,6 +239,7 @@ export const PlayerRadarChart: React.FC<{
               fill={stroke}
               fillOpacity={series.length === 1 ? 0.24 : 0.14}
               strokeWidth={2}
+              isAnimationActive={false}
             />
           );
         })}
@@ -269,7 +273,7 @@ export const RunsWicketsTrendChart: React.FC<{
         <YAxis yAxisId="right" orientation="right" tick={{ fill: chartTokens.tick, fontSize: 11 }} allowDecimals={false} />
         <Tooltip {...tooltip} />
         <Legend wrapperStyle={{ fontSize: 12 }} />
-        <Bar yAxisId="left" dataKey="runs" name="Runs" fill={chartTokens.crimson} radius={[4, 4, 0, 0]} maxBarSize={32} />
+        <Bar yAxisId="left" dataKey="runs" name="Runs" fill={chartTokens.crimson} radius={[4, 4, 0, 0]} maxBarSize={32} isAnimationActive={false} />
         <Line
           yAxisId="right"
           type="monotone"
@@ -278,6 +282,7 @@ export const RunsWicketsTrendChart: React.FC<{
           stroke={chartTokens.info}
           strokeWidth={2.2}
           dot={{ r: 3.5, fill: chartTokens.info }}
+          isAnimationActive={false}
         />
       </ComposedChart>
     </ResponsiveContainer>
@@ -316,6 +321,7 @@ export const SrEconomyTrendChart: React.FC<{
           strokeWidth={2.2}
           dot={{ r: 3 }}
           connectNulls
+          isAnimationActive={false}
         />
         <Line
           yAxisId="econ"
@@ -326,6 +332,7 @@ export const SrEconomyTrendChart: React.FC<{
           strokeWidth={2.2}
           dot={{ r: 3 }}
           connectNulls
+          isAnimationActive={false}
         />
       </LineChart>
     </ResponsiveContainer>
@@ -464,8 +471,8 @@ export const BattingBowlingContributionChart: React.FC<{
         <YAxis domain={[0, 100]} tick={{ fill: chartTokens.tick, fontSize: 11 }} />
         <Tooltip {...tooltip} />
         <Legend wrapperStyle={{ fontSize: 12 }} />
-        <Bar dataKey="batting" name="Batting" fill={chartTokens.crimson} radius={[4, 4, 0, 0]} maxBarSize={28} />
-        <Bar dataKey="bowling" name="Bowling" fill={chartTokens.info} radius={[4, 4, 0, 0]} maxBarSize={28} />
+        <Bar dataKey="batting" name="Batting" fill={chartTokens.crimson} radius={[4, 4, 0, 0]} maxBarSize={28} isAnimationActive={false} />
+        <Bar dataKey="bowling" name="Bowling" fill={chartTokens.info} radius={[4, 4, 0, 0]} maxBarSize={28} isAnimationActive={false} />
       </BarChart>
     </ResponsiveContainer>
   );
@@ -482,12 +489,12 @@ export const TeamComparisonRadar: React.FC<{
   const tooltip = useTooltipStyle();
   const data = axes.map((a) => ({
     axis: a.axis,
-    [primaryCode]: a.pbks ?? 0,
-    [opponentCode]: a.opponent ?? 0,
+    [primaryCode]: Number.isFinite(Number(a.pbks)) ? Math.max(0, Math.min(100, Number(a.pbks))) : 0,
+    [opponentCode]: Number.isFinite(Number(a.opponent)) ? Math.max(0, Math.min(100, Number(a.opponent))) : 0,
   }));
   return (
     <ResponsiveContainer width="100%" height={height}>
-      <RadarChart data={data} outerRadius="70%">
+      <RadarChart key={`${primaryCode}-${opponentCode}-${axes.length}`} data={data} cx="50%" cy="50%" outerRadius="70%">
         <PolarGrid stroke={chartTokens.grid} />
         <PolarAngleAxis dataKey="axis" tick={{ fill: chartTokens.textSecondary, fontSize: 10.5 }} />
         <PolarRadiusAxis domain={[0, 100]} tick={{ fill: chartTokens.tick, fontSize: 10 }} stroke={chartTokens.grid} />
@@ -498,6 +505,7 @@ export const TeamComparisonRadar: React.FC<{
           fill={chartTokens.crimson}
           fillOpacity={0.22}
           strokeWidth={2}
+          isAnimationActive={false}
         />
         <Radar
           name={opponentCode}
@@ -506,6 +514,7 @@ export const TeamComparisonRadar: React.FC<{
           fill={chartTokens.info}
           fillOpacity={0.14}
           strokeWidth={2}
+          isAnimationActive={false}
         />
         <Tooltip {...tooltip} />
         <Legend wrapperStyle={{ fontSize: 12 }} />
@@ -542,7 +551,7 @@ export const FactorDivergingChart: React.FC<{
         />
         <ReferenceLine x={0} stroke={chartTokens.axis} />
         <Tooltip {...tooltip} />
-        <Bar dataKey="value" name={`Impact (% ${primaryCode})`} radius={[4, 4, 4, 4]} maxBarSize={20}>
+        <Bar dataKey="value" name={`Impact (% ${primaryCode})`} radius={[4, 4, 4, 4]} maxBarSize={20} isAnimationActive={false}>
           {data.map((d, i) => (
             <Cell
               key={`${d.label}-${i}`}
@@ -600,6 +609,7 @@ export const WinProbTimelineChart: React.FC<{
           stroke={chartTokens.crimson}
           strokeWidth={2.4}
           fill="url(#pbksProbFill)"
+          isAnimationActive={false}
         />
         <Line
           type="monotone"
@@ -609,6 +619,7 @@ export const WinProbTimelineChart: React.FC<{
           strokeWidth={1.8}
           dot={false}
           strokeDasharray="4 3"
+          isAnimationActive={false}
         />
       </AreaChart>
     </ResponsiveContainer>
@@ -638,8 +649,8 @@ export const RunRateComparisonChart: React.FC<{
         <YAxis tick={{ fill: chartTokens.tick, fontSize: 11 }} />
         <Tooltip {...tooltip} />
         <Legend wrapperStyle={{ fontSize: 12 }} />
-        <Line type="monotone" dataKey="crr" name="Current RR" stroke={chartTokens.win} strokeWidth={2.2} connectNulls />
-        <Line type="monotone" dataKey="rrr" name="Required RR" stroke={chartTokens.crimson} strokeWidth={2.2} strokeDasharray="4 3" connectNulls />
+        <Line type="monotone" dataKey="crr" name="Current RR" stroke={chartTokens.win} strokeWidth={2.2} connectNulls isAnimationActive={false} />
+        <Line type="monotone" dataKey="rrr" name="Required RR" stroke={chartTokens.crimson} strokeWidth={2.2} strokeDasharray="4 3" connectNulls isAnimationActive={false} />
       </LineChart>
     </ResponsiveContainer>
   );
@@ -676,11 +687,11 @@ export const WormChart: React.FC<{
         <Legend wrapperStyle={{ fontSize: 12 }} />
         {hasSplit ? (
           <>
-            <Line type="monotone" dataKey="pbks_runs" name={primaryCode} stroke={chartTokens.crimson} strokeWidth={2.4} connectNulls />
-            <Line type="monotone" dataKey="opponent_runs" name={opponentCode} stroke={chartTokens.info} strokeWidth={2.2} connectNulls />
+            <Line type="monotone" dataKey="pbks_runs" name={primaryCode} stroke={chartTokens.crimson} strokeWidth={2.4} connectNulls isAnimationActive={false} />
+            <Line type="monotone" dataKey="opponent_runs" name={opponentCode} stroke={chartTokens.info} strokeWidth={2.2} connectNulls isAnimationActive={false} />
           </>
         ) : (
-          <Line type="monotone" dataKey="runs" name="Cumulative Runs" stroke={chartTokens.crimson} strokeWidth={2.4} connectNulls />
+          <Line type="monotone" dataKey="runs" name="Cumulative Runs" stroke={chartTokens.crimson} strokeWidth={2.4} connectNulls isAnimationActive={false} />
         )}
       </LineChart>
     </ResponsiveContainer>
@@ -703,14 +714,15 @@ export const ManhattanChart: React.FC<{
     );
   }
   const sortedData = [...data].sort((a, b) => a.over - b.over);
+  const manhattanKey = `manhattan-${sortedData[0]?.innings ?? 'all'}-${sortedData.length}`;
   return (
     <ResponsiveContainer width="100%" height={height}>
-      <BarChart data={sortedData} margin={{ top: 10, right: 12, left: 0, bottom: 0 }}>
+      <BarChart key={manhattanKey} data={sortedData} margin={{ top: 10, right: 12, left: 0, bottom: 0 }}>
         <CartesianGrid stroke={chartTokens.grid} strokeDasharray="3 3" vertical={false} />
-        <XAxis dataKey="over" tick={{ fill: chartTokens.tick, fontSize: 11 }} />
+        <XAxis dataKey="over" interval={0} tick={{ fill: chartTokens.tick, fontSize: 11 }} />
         <YAxis tick={{ fill: chartTokens.tick, fontSize: 11 }} />
         <Tooltip {...tooltip} labelFormatter={(label) => `Over ${label}`} />
-        <Bar dataKey="runs" name="Runs" radius={[4, 4, 0, 0]} maxBarSize={24}>
+        <Bar dataKey="runs" name="Runs" radius={[4, 4, 0, 0]} maxBarSize={24} isAnimationActive={false}>
           {sortedData.map((entry, idx) => (
             <Cell
               key={`ov-${entry.innings ?? 1}-${entry.over}-${idx}`}
@@ -747,7 +759,7 @@ export const BoundaryDotChart: React.FC<{
   return (
     <ResponsiveContainer width="100%" height={height}>
       <PieChart>
-        <Pie data={data} dataKey="value" nameKey="name" innerRadius={50} outerRadius={78} paddingAngle={2} stroke="none">
+        <Pie data={data} dataKey="value" nameKey="name" innerRadius={50} outerRadius={78} paddingAngle={2} stroke="none" isAnimationActive={false}>
           {data.map((d) => (
             <Cell key={d.name} fill={d.color} />
           ))}
@@ -780,7 +792,7 @@ export const WicketPhaseChart: React.FC<{
         <XAxis dataKey="phase" tick={{ fill: chartTokens.tick, fontSize: 11 }} />
         <YAxis allowDecimals={false} tick={{ fill: chartTokens.tick, fontSize: 11 }} />
         <Tooltip {...tooltip} />
-        <Bar dataKey="wickets" name="Wickets" fill={chartTokens.crimson} radius={[4, 4, 0, 0]} maxBarSize={42} />
+        <Bar dataKey="wickets" name="Wickets" fill={chartTokens.crimson} radius={[4, 4, 0, 0]} maxBarSize={42} isAnimationActive={false} />
       </BarChart>
     </ResponsiveContainer>
   );
@@ -802,14 +814,15 @@ export const BowlingEconomyChart: React.FC<{
     );
   }
   const sortedData = [...data].sort((a, b) => a.over - b.over);
+  const econKey = `econ-${sortedData[0]?.innings ?? 'all'}-${sortedData.length}`;
   return (
     <ResponsiveContainer width="100%" height={height}>
-      <BarChart data={sortedData} margin={{ top: 10, right: 12, left: 0, bottom: 0 }}>
+      <BarChart key={econKey} data={sortedData} margin={{ top: 10, right: 12, left: 0, bottom: 0 }}>
         <CartesianGrid stroke={chartTokens.grid} strokeDasharray="3 3" vertical={false} />
-        <XAxis dataKey="over" tick={{ fill: chartTokens.tick, fontSize: 11 }} />
+        <XAxis dataKey="over" interval={0} tick={{ fill: chartTokens.tick, fontSize: 11 }} />
         <YAxis tick={{ fill: chartTokens.tick, fontSize: 11 }} />
         <Tooltip {...tooltip} labelFormatter={(label) => `Over ${label}`} />
-        <Bar dataKey="economy" name="Economy" radius={[4, 4, 0, 0]} maxBarSize={26}>
+        <Bar dataKey="economy" name="Economy" radius={[4, 4, 0, 0]} maxBarSize={26} isAnimationActive={false}>
           {sortedData.map((entry, idx) => (
             <Cell
               key={`ec-${entry.innings ?? 1}-${entry.over}-${idx}`}
